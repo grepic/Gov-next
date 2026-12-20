@@ -29,8 +29,10 @@ text colour is checked against its background for WCAG AA contrast in
 
 Both starters use the same content types and field keys (see
 `src/lib/sections.ts`), so a section switched off in the CMS simply shows no
-content here. Choose sections with `GOV_SECTIONS`. On Drupal, switch on the
-core JSON:API module; detail pages use the node id.
+content here. Choose sections with `GOV_SECTIONS`. On Drupal, apply the
+`gov_headless` recipe (`drush recipe ../recipes/gov_headless`: core JSON:API,
+read-only); detail pages use the node id. On WordPress with Polylang, `?lang=`
+lists one language, so `/es/…` shows only Spanish items.
 
 Sections: news, events, services, departments, directory, meetings,
 documents, bids, jobs, FAQ, places (tourism listings), sites (economic
