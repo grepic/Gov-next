@@ -69,4 +69,6 @@ export interface Source {
   get(section: Section, slug: string): Promise<Item | null>;
   search(query: string): Promise<SearchHit[]>;
   alerts(now?: Date): Promise<Alert[]>;
+  /** Starts a newsletter sign-up the visitor agreed to; the CMS sends the confirmation email. */
+  subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }>;
 }

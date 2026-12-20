@@ -75,6 +75,21 @@ function seeds(now: Date): Record<string, Seed[]> {
       s('When is my trash picked up?', 'Look up your address on the trash and recycling page to see your day.', {}, ['Trash & recycling']),
       s('How do I get a copy of a public record?', 'Send a records request to the City Clerk online or by mail.', {}, ['Records']),
     ],
+    projects: [
+      s('Riverton.gov redesign', 'A task-first city site rebuilt on Drupal 11 with plain-language service pages.', { client: 'City of Riverton', year: String(now.getUTCFullYear() - 1), results: 'Service pages found 40% faster in testing\nWCAG 2.1 AA audit passed', url: 'https://example.gov/' }, ['Public sector']),
+      s('Harbor Health patient portal', 'Appointment booking and forms for a regional clinic group.', { client: 'Harbor Health', year: String(now.getUTCFullYear() - 2), results: 'Phone bookings down by a third' }, ['Healthcare']),
+      s('Lakeside College admissions', 'Program finder and application tracker for a two-year college.', { client: 'Lakeside College', year: String(now.getUTCFullYear() - 2) }, ['Education']),
+    ],
+    testimonials: [
+      s('“They listened to residents first.”', 'The new site answers the questions people used to phone us about.', { person: 'Dana Ortiz', role: 'Communications Director', organization: 'City of Riverton', consent: '1' }),
+      s('“On time and on budget.”', 'Clear weekly updates and no surprises at launch.', { person: 'Sam Lee', role: 'IT Manager', organization: 'Harbor Health', consent: '1' }),
+      s('“Quote without consent”', 'This one is hidden because the person has not agreed to publication.', { person: 'Hidden Person', organization: 'Example Co' }),
+    ],
+    pricing: [
+      s('Starter', 'A small site with the essentials.', { price: '$4,900', period: 'one time', includes: 'Up to 10 pages\nContact form\nAccessibility check', cta_url: '/contact', cta_label: 'Ask for a quote' }),
+      s('Standard', 'Most cities and companies start here.', { price: '$14,900', period: 'one time', includes: 'Up to 60 pages\nNews, events and documents\nNewsletter sign-up\nTraining for editors', cta_url: '/contact', cta_label: 'Ask for a quote', recommended: '1' }),
+      s('Care plan', 'Updates, backups and support after launch.', { price: '$390', period: 'month', includes: 'Security updates\nDaily backups\n4 hours of changes', cta_url: '/contact', cta_label: 'Start a care plan' }),
+    ],
     places: [
       s('Riverfront Park', 'Two miles of paved trail, playgrounds and a kayak launch.', { address: '100 River Rd' }, ['Outdoors']),
       s('The Mill Kitchen', 'Seasonal dishes in a restored 1890s grain mill.', { address: '22 Mill St', website: 'https://example.com' }, ['Eat & drink']),
@@ -134,5 +149,9 @@ export class DemoSource implements Source {
 
   async alerts(now = this.now): Promise<Alert[]> {
     return activeAlerts(this.items.get(ALERT_SECTION.path) ?? [], now, this.timeZone);
+  }
+
+  async subscribe(email: string): Promise<{ ok: boolean; errors: Record<string, string> }> {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? { ok: true, errors: {} } : { ok: false, errors: { email: 'email' } };
   }
 }

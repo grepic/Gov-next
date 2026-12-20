@@ -108,3 +108,18 @@ body { margin: 0; }
 .design-card div { padding: 1rem 1.25rem; }
 .preview-bar { background: #111; color: #fff; padding: .5rem 0; font-size: .9rem; }
 .preview-bar a { color: #fff; }
+
+/* Email updates, testimonials, price plans. */
+.hp { position: absolute; left: -9999px; }
+.field-error { display: block; color: var(--error, #b00020); font-weight: 600; margin: .25rem 0; }
+.newsletter label { display: block; font-weight: 600; margin-top: .5rem; }
+.newsletter .consent { font-weight: 400; display: flex; gap: .5rem; align-items: flex-start; }
+.newsletter .consent input { width: 1.25rem; height: 1.25rem; margin-top: .15rem; }
+.inline-form { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.inline-form input { flex: 1 1 12rem; min-height: 44px; padding: .5rem .75rem; border: 1px solid currentColor; border-radius: 4px; font: inherit; }
+.quote blockquote { margin: 0; font-size: 1.1rem; }
+.quote blockquote p:first-child { font-weight: 700; }
+.quote figcaption { margin-top: .75rem; }
+.plan-price strong { font-size: 1.75rem; }
+.plan-includes { padding-left: 1.2rem; }
+.plan-recommended { outline: 3px solid var(--accent, currentColor); }

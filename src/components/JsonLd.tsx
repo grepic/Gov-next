@@ -32,6 +32,22 @@ export function jsonLd(item: Item, section: Section, url: string): Record<string
     if (item.fields.closing_date) data.validThrough = item.fields.closing_date;
     if (item.fields.employment_type) data.employmentType = item.fields.employment_type.toUpperCase().replace(/[^A-Z]+/g, '_');
   }
+  if (section.schema === 'Quotation') {
+    // Quotation, not Review: search engines ignore reviews a business publishes about itself.
+    data.text = [item.title, item.summary].filter(Boolean).join(' ');
+    data.creator = { '@type': 'Person', name: item.fields.person, jobTitle: item.fields.role || undefined, worksFor: item.fields.organization ? { '@type': 'Organization', name: item.fields.organization } : undefined };
+  }
+  if (section.schema === 'Offer') {
+    const m = (item.fields.price ?? '').replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+    if (m) {
+      data.price = m[0];
+      data.priceCurrency = /€|eur/i.test(item.fields.price ?? '') ? 'EUR' : /kč|czk/i.test(item.fields.price ?? '') ? 'CZK' : 'USD';
+    }
+  }
+  if (section.schema === 'CreativeWork') {
+    if (item.fields.client) data.sourceOrganization = { '@type': 'Organization', name: item.fields.client };
+    if (item.fields.year) data.dateCreated = item.fields.year;
+  }
   return data;
 }
 

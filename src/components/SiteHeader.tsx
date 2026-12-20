@@ -5,7 +5,7 @@ const PRIMARY: Record<string, string[]> = {
   'civic-clear': ['services', 'departments', 'news', 'events', 'meetings'],
   destination: ['places', 'events', 'news'],
   institutional: ['news', 'events', 'documents', 'directory', 'meetings'],
-  'business-hub': ['sites', 'news', 'events', 'documents'],
+  'business-hub': ['sites', 'projects', 'pricing', 'news', 'events'],
 };
 
 export function SiteHeader({ name, theme, sections, base = '' }: { name: string; theme: string; sections: Section[]; base?: string }) {

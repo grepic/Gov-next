@@ -103,3 +103,38 @@ describe('DemoSource', () => {
     expect(await src.alerts(new Date(now.getTime() + 5 * 86400000))).toEqual([]);
   });
 });
+
+describe('company sections and email updates', () => {
+  it('shows testimonials only with consent and maps checkboxes', async () => {
+    const { DemoSource } = await import('../src/lib/sources/demo');
+    const { sectionByPath } = await import('../src/lib/sections');
+    const src = new DemoSource();
+    const quotes = await src.list(sectionByPath('testimonials')!);
+    expect(quotes.length).toBe(2);
+    expect(quotes.every((q) => q.fields.consent === '1')).toBe(true);
+    expect((await src.list(sectionByPath('pricing')!)).some((p) => p.fields.recommended === '1')).toBe(true);
+    expect((await src.list(sectionByPath('projects')!)).length).toBe(3);
+  });
+  it('reads Drupal booleans as checkbox values', async () => {
+    const { DrupalSource } = await import('../src/lib/sources/drupal');
+    const { sectionByPath } = await import('../src/lib/sections');
+    const body = { data: [
+      { type: 'node--gov_testimonial', id: 'a', attributes: { title: 'Yes', drupal_internal__nid: 1, field_testimonial_person: 'A', field_testimonial_consent: true } },
+      { type: 'node--gov_testimonial', id: 'b', attributes: { title: 'No', drupal_internal__nid: 2, field_testimonial_person: 'B', field_testimonial_consent: false } },
+    ] };
+    const src = new DrupalSource({ baseUrl: 'https://cms.test', fetch: async () => new Response(JSON.stringify(body)) });
+    expect((await src.list(sectionByPath('testimonials')!)).map((i) => i.title)).toEqual(['Yes']);
+  });
+  it('posts sign-ups with consent to each CMS', async () => {
+    const { DrupalSource } = await import('../src/lib/sources/drupal');
+    const { WordPressSource } = await import('../src/lib/sources/wordpress');
+    const calls: Array<[string, string]> = [];
+    const fetchFn = async (u: string, init?: RequestInit) => { calls.push([u, String(init?.body)]); return new Response('{"ok":true,"errors":{}}', { status: 201 }); };
+    expect((await new WordPressSource({ baseUrl: 'https://wp.test', fetch: fetchFn }).subscribe('a@b.org', ['news'])).ok).toBe(true);
+    expect((await new DrupalSource({ baseUrl: 'https://cms.test', fetch: fetchFn }).subscribe('a@b.org', ['events'])).ok).toBe(true);
+    expect(calls[0]).toEqual(['https://wp.test/wp-json/gov/v1/subscribe', '{"email":"a@b.org","lists":["news"],"consent":"1"}']);
+    expect(calls[1][0]).toBe('https://cms.test/api/gov/subscribe?_format=json');
+    const fail = async () => new Response('{"ok":false,"errors":{"consent":"consent_required"}}', { status: 422 });
+    expect((await new WordPressSource({ baseUrl: 'https://wp.test', fetch: fail }).subscribe('a@b.org', [])).errors).toEqual({ consent: 'consent_required' });
+  });
+});

@@ -7,7 +7,8 @@ function isSafeUrl(value: string): boolean {
 }
 
 export function FieldList({ item, section }: { item: Item; section: Section }) {
-  const rows = Object.entries(section.fields).filter(([key]) => item.fields[key]);
+  // Editorial switches are not shown to visitors.
+  const rows = Object.entries(section.fields).filter(([key]) => item.fields[key] && !['consent', 'recommended', 'cta_label'].includes(key));
   if (!rows.length) return null;
   return (
     <dl className="fields">

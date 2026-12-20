@@ -9,9 +9,42 @@ export function itemDate(item: Item, section: Section): string {
   return formatDate(raw, TIME_ZONE);
 }
 
+function lines(text?: string): string[] {
+  return (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+}
+
+/** A testimonial: the quote with the person's name, role and organization. */
+function Quote({ item }: { item: Item }) {
+  const f = item.fields;
+  return (
+    <figure className="card quote">
+      <blockquote><p>{item.title}</p>{item.summary && <p>{item.summary}</p>}</blockquote>
+      <figcaption><strong>{f.person}</strong>{[f.role, f.organization].filter(Boolean).length > 0 && <>, {[f.role, f.organization].filter(Boolean).join(', ')}</>}</figcaption>
+    </figure>
+  );
+}
+
+/** A price plan: price, what is included and the button. */
+function Plan({ item }: { item: Item }) {
+  const f = item.fields;
+  const href = f.cta_url && /^(https?:|mailto:|\/)/i.test(f.cta_url) ? f.cta_url : '';
+  return (
+    <article className={`card plan${f.recommended === '1' ? ' plan-recommended' : ''}`}>
+      {f.recommended === '1' && <p className="meta">Recommended</p>}
+      <h3>{item.title}</h3>
+      <p className="plan-price"><strong>{f.price}</strong>{f.period && <span> / {f.period}</span>}</p>
+      {item.summary && <p>{item.summary}</p>}
+      {lines(f.includes).length > 0 && <ul className="plan-includes">{lines(f.includes).map((l) => <li key={l}>{l}</li>)}</ul>}
+      {href && <p><a className="button" href={href}>{f.cta_label || 'Get in touch'}</a></p>}
+    </article>
+  );
+}
+
 export function ItemCard({ item, section, compact = false }: { item: Item; section: Section; compact?: boolean }) {
+  if (section.path === 'testimonials') return <Quote item={item} />;
+  if (section.path === 'pricing') return <Plan item={item} />;
   const date = itemDate(item, section);
-  const place = item.fields.location || item.fields.address?.split('\n')[0];
+  const place = item.fields.location || item.fields.address?.split('\n')[0] || item.fields.client;
   return (
     <article className="card">
       {date && <p className="meta">{date}</p>}

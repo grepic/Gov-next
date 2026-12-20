@@ -30,6 +30,8 @@ export interface SiteConfig {
   tagline: string;
   revalidate: number;
   sections: Section[];
+  /** Email updates sign-up in the footer (gov_newsletter / gov-newsletter in the CMS). */
+  newsletter: boolean;
 }
 
 export function siteConfig(env: Record<string, string | undefined> = process.env): SiteConfig {
@@ -43,5 +45,6 @@ export function siteConfig(env: Record<string, string | undefined> = process.env
     tagline: env.GOV_SITE_TAGLINE || 'Services, news and events for residents and visitors',
     revalidate: Number(env.GOV_REVALIDATE) > 0 ? Number(env.GOV_REVALIDATE) : 300,
     sections: wanted.length ? SECTIONS.filter((s) => wanted.includes(s.path)) : SECTIONS,
+    newsletter: env.GOV_NEWSLETTER ? env.GOV_NEWSLETTER === '1' : source === 'demo',
   };
 }

@@ -24,8 +24,8 @@ text colour is checked against its background for WCAG AA contrast in
 | `GOV_SOURCE` | Reads |
 |---|---|
 | `demo` (default) | Built-in sample town, no CMS needed |
-| `wordpress` | `wp-json/wp/v2/<type>` (meta `gov_<key>`) and `wp-json/gov/v1/search` |
-| `drupal` | JSON:API `jsonapi/node/<type>` (fields `field_<type>_<key>`) and `api/gov/search` |
+| `wordpress` | `wp-json/wp/v2/<type>` (meta `gov_<key>`), `wp-json/gov/v1/search`; sign-ups to `wp-json/gov/v1/subscribe` |
+| `drupal` | JSON:API `jsonapi/node/<type>` (fields `field_<type>_<key>`), `api/gov/search`; sign-ups to `api/gov/subscribe` |
 
 Both starters use the same content types and field keys (see
 `src/lib/sections.ts`), so a section switched off in the CMS simply shows no
@@ -34,7 +34,12 @@ core JSON:API module; detail pages use the node id.
 
 Sections: news, events, services, departments, directory, meetings,
 documents, bids, jobs, FAQ, places (tourism listings), sites (economic
-development), plus the site-wide alert banner.
+development), plus the site-wide alert banner. For company sites: projects,
+testimonials (shown only with the person's consent, also by direct link) and
+pricing plans; the `business-hub` design puts them on the home page.
+
+Email updates: a sign-up form in the footer (`GOV_NEWSLETTER=1`, on by default
+for the demo) with a consent box; the CMS sends the confirmation email.
 
 ## Run
 

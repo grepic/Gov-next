@@ -1,7 +1,7 @@
 import { plainText } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
 import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, getJson, type FetchFn, type SourceOptions } from './common';
+import { activeAlerts, arrange, flagValue, getJson, postJson, type FetchFn, type SourceOptions } from './common';
 
 interface JsonApiResource {
   type: string;
@@ -52,6 +52,7 @@ export class DrupalSource implements Source {
       return uri ? (uri.startsWith('http') ? uri : `${this.base}${uri}`) : '';
     }
     if (raw === null || raw === undefined) return '';
+    if (typeof raw === 'boolean') return flagValue(raw);
     if (typeof raw === 'object') {
       const o = raw as Record<string, unknown>;
       if ('uri' in o) return String(o.uri ?? '').replace(/^internal:/, this.base);
@@ -125,5 +126,9 @@ export class DrupalSource implements Source {
 
   async alerts(now = new Date()): Promise<Alert[]> {
     return activeAlerts(await this.list(ALERT_SECTION), now, this.timeZone);
+  }
+
+  async subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }> {
+    return postJson(this.fetchFn, `${this.base}/api/gov/subscribe?_format=json`, { email, lists, consent: '1' });
   }
 }

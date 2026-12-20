@@ -111,7 +111,7 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
   }
 
   if (theme === 'business-hub') {
-    const d = await load(sections, { sites: 6, news: 4, events: 3 });
+    const d = await load(sections, { sites: 6, news: 4, events: 3, projects: 3, testimonials: 3, pricing: 3 });
     return (
       <>
         <section className="hero">
@@ -129,6 +129,9 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
         <Block title="Available sites" data={d.sites} />
         <Block title="Business news" data={d.news} variant="list" />
         <Block title="Events" data={d.events} />
+        <Block title="Our work" data={d.projects} />
+        <Block title="What clients say" data={d.testimonials} />
+        <Block title="Pricing" data={d.pricing} />
       </>
     );
   }

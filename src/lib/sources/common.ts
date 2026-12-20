@@ -10,9 +10,16 @@ export interface SourceOptions {
   timeZone?: string;
 }
 
+/** Checkbox values: WordPress stores "1", Drupal sends true. */
+export function flagValue(v: unknown): string {
+  return v === true || v === 1 || v === '1' || v === 'true' ? '1' : '';
+}
+
 /** Applies the "upcoming" filter and the section's sort order. */
 export function arrange(items: Item[], section: Section, options: ListOptions, timeZone: string): Item[] {
   const now = options.now ?? new Date();
+  // A quote is shown only when the person agreed to have it published with their name.
+  if (section.path === 'testimonials') items = items.filter((i) => i.fields.consent === '1');
   const key = section.dateField;
   const when = (item: Item): number | null => {
     const raw = key === 'published' || !key ? item.published : item.fields[key];
@@ -62,4 +69,21 @@ export function activeAlerts(items: Item[], now: Date, timeZone: string, toInsta
       link: i.fields.link || undefined,
     }))
     .sort((a, b) => rank[a.severity] - rank[b.severity]);
+}
+
+/** Posts JSON to the CMS and maps its { ok, errors } answer. */
+export async function postJson(fetchFn: FetchFn, url: string, body: unknown): Promise<{ ok: boolean; errors: Record<string, string> }> {
+  try {
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: Record<string, string> };
+    if (res.status === 429) return { ok: false, errors: { form: 'too_many' } };
+    return { ok: !!data.ok && res.ok, errors: data.errors ?? (res.ok ? {} : { form: 'failed' }) };
+  } catch {
+    return { ok: false, errors: { form: 'failed' } };
+  }
 }

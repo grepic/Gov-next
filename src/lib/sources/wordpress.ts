@@ -1,7 +1,7 @@
 import { plainText, lastSegment } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
 import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, getJson, type FetchFn, type SourceOptions } from './common';
+import { activeAlerts, arrange, flagValue, getJson, postJson, type FetchFn, type SourceOptions } from './common';
 
 interface WpPost {
   id: number;
@@ -35,9 +35,13 @@ export class WordPressSource implements Source {
 
   normalize(post: WpPost, section: Section): Item {
     const fields: Record<string, string> = {};
-    for (const key of Object.keys(section.fields)) {
+    for (const [key, def] of Object.entries(section.fields)) {
       const v = post.meta?.[`gov_${key}`];
-      if (v !== undefined && v !== null && v !== '') fields[key] = String(v);
+      if (def.type === 'checkbox') {
+        if (flagValue(v)) fields[key] = '1';
+      } else if (v !== undefined && v !== null && v !== '') {
+        fields[key] = String(v);
+      }
     }
     const terms = (post._embedded?.['wp:term'] ?? [])
       .flat()
@@ -91,5 +95,9 @@ export class WordPressSource implements Source {
 
   async alerts(now = new Date()): Promise<Alert[]> {
     return activeAlerts(await this.list(ALERT_SECTION), now, this.timeZone);
+  }
+
+  async subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }> {
+    return postJson(this.fetchFn, `${this.base}/wp-json/gov/v1/subscribe`, { email, lists, consent: '1' });
   }
 }

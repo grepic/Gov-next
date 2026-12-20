@@ -145,7 +145,46 @@ export const SECTIONS: Section[] = [
       price: { label: 'Price', type: 'text' },
     },
   },
+  // Company sites (gov_portfolio, gov_testimonials, gov_pricing).
+  {
+    path: 'projects', type: 'gov_project', label: 'Projects', singular: 'Project', schema: 'CreativeWork',
+    vocabularies: ['gov_sector'], dateField: '',
+    intro: 'Work we have delivered for our clients.',
+    fields: {
+      client: { label: 'Client', type: 'text' },
+      year: { label: 'Year', type: 'number' },
+      results: { label: 'Results', type: 'textarea' },
+      url: { label: 'Live site', type: 'url' },
+    },
+  },
+  {
+    path: 'testimonials', type: 'gov_testimonial', label: 'Testimonials', singular: 'Testimonial', schema: 'Quotation',
+    vocabularies: [], dateField: '',
+    intro: 'What clients and partners say about working with us.',
+    fields: {
+      person: { label: 'Name', type: 'text' },
+      role: { label: 'Role', type: 'text' },
+      organization: { label: 'Organization', type: 'text' },
+      consent: { label: 'Consent to publish', type: 'checkbox' },
+    },
+  },
+  {
+    path: 'pricing', type: 'gov_plan', label: 'Pricing', singular: 'Plan', schema: 'Offer',
+    vocabularies: [], dateField: '',
+    intro: 'Plans and prices. Ask us for a quote for anything not listed.',
+    fields: {
+      price: { label: 'Price', type: 'text' },
+      period: { label: 'Per', type: 'text' },
+      includes: { label: 'What is included', type: 'textarea' },
+      cta_url: { label: 'Link', type: 'url' },
+      cta_label: { label: 'Button text', type: 'text' },
+      recommended: { label: 'Recommended', type: 'checkbox' },
+    },
+  },
 ];
+
+/** Sections only company sites use; city designs leave them out of the home page. */
+export const COMPANY_SECTIONS = ['projects', 'testimonials', 'pricing'];
 
 export function sectionByPath(path: string): Section | undefined {
   return SECTIONS.find((s) => s.path === path);

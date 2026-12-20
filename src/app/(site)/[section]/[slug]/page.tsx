@@ -16,7 +16,9 @@ async function load(params: Props['params']) {
   const section = siteConfig().sections.find((s) => s.path === path);
   if (!section) return null;
   const item = await createSource().get(section, decodeURIComponent(slug));
-  return item ? { section, item } : null;
+  // Testimonials without the person's consent are never shown, not even by direct link.
+  if (!item || (section.path === 'testimonials' && item.fields.consent !== '1')) return null;
+  return { section, item };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
