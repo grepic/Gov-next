@@ -8,6 +8,15 @@ export interface SourceOptions {
   fetch?: FetchFn;
   revalidate?: number;
   timeZone?: string;
+  /** Language to read content in; the CMS default language when empty or equal to defaultLang. */
+  lang?: string;
+  defaultLang?: string;
+}
+
+/** The language a source should ask for, or '' for the CMS default. */
+export function otherLang(options: SourceOptions): string {
+  const l = options.lang ?? '';
+  return /^[a-z]{2}$/.test(l) && l !== (options.defaultLang ?? 'en') ? l : '';
 }
 
 /** Checkbox values: WordPress stores "1", Drupal sends true. */

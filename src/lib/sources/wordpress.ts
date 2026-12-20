@@ -1,7 +1,7 @@
 import { plainText, lastSegment } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
 import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, postJson, type FetchFn, type SourceOptions } from './common';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, type FetchFn, type SourceOptions } from './common';
 
 interface WpPost {
   id: number;
@@ -31,7 +31,11 @@ export class WordPressSource implements Source {
     this.fetchFn = options.fetch ?? fetch;
     this.revalidate = options.revalidate ?? 300;
     this.timeZone = options.timeZone ?? 'UTC';
+    this.lang = otherLang(options);
   }
+
+  /** Polylang and WPML both filter the REST API by ?lang=. */
+  private readonly lang: string;
 
   normalize(post: WpPost, section: Section): Item {
     const fields: Record<string, string> = {};
@@ -62,6 +66,7 @@ export class WordPressSource implements Source {
 
   private url(type: string, query: Record<string, string>): string {
     const qs = new URLSearchParams({ _embed: 'wp:term', ...query });
+    if (this.lang) qs.set('lang', this.lang);
     return `${this.base}/wp-json/wp/v2/${type}?${qs}`;
   }
 
@@ -78,7 +83,7 @@ export class WordPressSource implements Source {
   async search(query: string): Promise<SearchHit[]> {
     const data = await getJson<WpSearch>(
       this.fetchFn,
-      `${this.base}/wp-json/gov/v1/search?${new URLSearchParams({ q: query })}`,
+      `${this.base}/wp-json/gov/v1/search?${new URLSearchParams({ q: query, ...(this.lang ? { lang: this.lang } : {}) })}`,
       this.revalidate,
     );
     return (data?.results ?? []).map((r) => {

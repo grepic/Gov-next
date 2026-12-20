@@ -123,3 +123,6 @@ body { margin: 0; }
 .plan-price strong { font-size: 1.75rem; }
 .plan-includes { padding-left: 1.2rem; }
 .plan-recommended { outline: 3px solid var(--accent, currentColor); }
+.lang-switch ul { display: flex; gap: .75rem; list-style: none; margin: 0; padding: 0; }
+.lang-switch a, .lang-switch span { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 700; color: inherit; }
+.lang-switch span { text-decoration: underline; text-underline-offset: .25em; }

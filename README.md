@@ -38,6 +38,13 @@ development), plus the site-wide alert banner. For company sites: projects,
 testimonials (shown only with the person's consent, also by direct link) and
 pricing plans; the `business-hub` design puts them on the home page.
 
+Languages: `GOV_LANGUAGES=en,es` serves `/` in English and `/es/…` in
+Spanish, with a language switch in the header, `<html lang>`, hreflang links
+in every page and in the sitemap, and Spanish interface texts, field labels
+and dates. Content comes translated from the CMS: Drupal under `/es/jsonapi/…`
+(gov_multilingual), WordPress with `?lang=es` (Polylang or WPML). The built-in
+demo content is English only.
+
 Email updates: a sign-up form in the footer (`GOV_NEWSLETTER=1`, on by default
 for the demo) with a consent box; the CMS sends the confirmation email.
 
@@ -56,6 +63,8 @@ checks that every page answers.
 ---
 
 ## Česky
+
+Vícejazyčnost: `GOV_LANGUAGES=en,es` přidá španělštinu na adresách `/es/…` s přepínačem jazyků; obsah se bere přeložený z WordPressu nebo Drupalu.
 
 Next.js frontend (vykreslený na serveru) pro šablony gov-wordpress a
 gov-drupal. Jeden kód čte WordPress i Drupal a má čtyři přepínatelné designy:

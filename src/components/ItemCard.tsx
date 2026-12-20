@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { formatDate } from '@/lib/dates';
+import { LOCALES, t, type Lang } from '@/lib/i18n';
+import { i18n } from '@/lib/lang';
 import { TIME_ZONE } from '@/lib/source';
 import type { Item, Section } from '@/lib/types';
 
-export function itemDate(item: Item, section: Section): string {
+export function itemDate(item: Item, section: Section, lang: Lang = 'en'): string {
   if (!section.dateField) return '';
   const raw = section.dateField === 'published' ? item.published : item.fields[section.dateField];
-  return formatDate(raw, TIME_ZONE);
+  return formatDate(raw, TIME_ZONE, LOCALES[lang]);
 }
 
 function lines(text?: string): string[] {
@@ -25,48 +27,50 @@ function Quote({ item }: { item: Item }) {
 }
 
 /** A price plan: price, what is included and the button. */
-function Plan({ item }: { item: Item }) {
+function Plan({ item, lang }: { item: Item; lang: Lang }) {
   const f = item.fields;
   const href = f.cta_url && /^(https?:|mailto:|\/)/i.test(f.cta_url) ? f.cta_url : '';
   return (
     <article className={`card plan${f.recommended === '1' ? ' plan-recommended' : ''}`}>
-      {f.recommended === '1' && <p className="meta">Recommended</p>}
+      {f.recommended === '1' && <p className="meta">{t(lang, 'recommended')}</p>}
       <h3>{item.title}</h3>
       <p className="plan-price"><strong>{f.price}</strong>{f.period && <span> / {f.period}</span>}</p>
       {item.summary && <p>{item.summary}</p>}
       {lines(f.includes).length > 0 && <ul className="plan-includes">{lines(f.includes).map((l) => <li key={l}>{l}</li>)}</ul>}
-      {href && <p><a className="button" href={href}>{f.cta_label || 'Get in touch'}</a></p>}
+      {href && <p><a className="button" href={href}>{f.cta_label || t(lang, 'getInTouch')}</a></p>}
     </article>
   );
 }
 
-export function ItemCard({ item, section, compact = false }: { item: Item; section: Section; compact?: boolean }) {
+export async function ItemCard({ item, section, compact = false }: { item: Item; section: Section; compact?: boolean }) {
+  const { lang, lp } = await i18n();
   if (section.path === 'testimonials') return <Quote item={item} />;
-  if (section.path === 'pricing') return <Plan item={item} />;
-  const date = itemDate(item, section);
+  if (section.path === 'pricing') return <Plan item={item} lang={lang} />;
+  const date = itemDate(item, section, lang);
   const place = item.fields.location || item.fields.address?.split('\n')[0] || item.fields.client;
   return (
     <article className="card">
       {date && <p className="meta">{date}</p>}
-      <h3><Link href={`/${section.path}/${item.slug}`}>{item.title}</Link></h3>
+      <h3><Link href={lp(`/${section.path}/${item.slug}`)}>{item.title}</Link></h3>
       {!compact && item.summary && <p>{item.summary}</p>}
       {place && <p className="meta">{place}</p>}
       {!compact && item.terms.length > 0 && (
-        <ul className="tags" aria-label="Topics">{item.terms.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul className="tags" aria-label={t(lang, 'topics')}>{item.terms.map((t) => <li key={t}>{t}</li>)}</ul>
       )}
     </article>
   );
 }
 
-export function ItemList({ items, section }: { items: Item[]; section: Section }) {
+export async function ItemList({ items, section }: { items: Item[]; section: Section }) {
+  const { lang, lp } = await i18n();
   return (
     <ul className="list">
       {items.map((item) => {
-        const date = itemDate(item, section);
+        const date = itemDate(item, section, lang);
         return (
           <li key={item.id}>
             {date && <span className="meta">{date} · </span>}
-            <Link href={`/${section.path}/${item.slug}`}>{item.title}</Link>
+            <Link href={lp(`/${section.path}/${item.slug}`)}>{item.title}</Link>
           </li>
         );
       })}

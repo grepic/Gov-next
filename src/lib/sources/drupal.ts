@@ -1,7 +1,7 @@
 import { plainText } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
 import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, postJson, type FetchFn, type SourceOptions } from './common';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, type FetchFn, type SourceOptions } from './common';
 
 interface JsonApiResource {
   type: string;
@@ -41,7 +41,12 @@ export class DrupalSource implements Source {
     this.fetchFn = options.fetch ?? fetch;
     this.revalidate = options.revalidate ?? 300;
     this.timeZone = options.timeZone ?? 'UTC';
+    // Drupal serves translations under the language prefix: /es/jsonapi/…
+    const lang = otherLang(options);
+    this.read = lang ? `${this.base}/${lang}` : this.base;
   }
+
+  private readonly read: string;
 
   private value(raw: unknown, included: Map<string, JsonApiResource>, rel?: JsonApiResource['relationships'], name?: string): string {
     if (raw === undefined && rel && name && rel[name]) {
@@ -101,7 +106,7 @@ export class DrupalSource implements Source {
     ];
     const qs = new URLSearchParams({ 'filter[status]': '1', ...query });
     if (include.length) qs.set('include', include.join(','));
-    return `${this.base}/jsonapi/node/${section.type}?${qs}`;
+    return `${this.read}/jsonapi/node/${section.type}?${qs}`;
   }
 
   async list(section: Section, options: ListOptions = {}): Promise<Item[]> {
@@ -117,7 +122,7 @@ export class DrupalSource implements Source {
   }
 
   async search(query: string): Promise<SearchHit[]> {
-    const data = await getJson<DrupalSearch>(this.fetchFn, `${this.base}/api/gov/search?${new URLSearchParams({ q: query })}`, this.revalidate);
+    const data = await getJson<DrupalSearch>(this.fetchFn, `${this.read}/api/gov/search?${new URLSearchParams({ q: query })}`, this.revalidate);
     return (data?.results ?? []).map((r) => {
       const section = sectionByType(r.type);
       return { title: r.title, summary: r.summary ?? '', section: section?.path, slug: section ? String(r.id) : undefined, url: r.url };

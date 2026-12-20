@@ -1,9 +1,11 @@
-export function SearchForm({ id = 'q', defaultValue = '', label = 'Search the site' }: { id?: string; defaultValue?: string; label?: string }) {
+import { localPath, t, type Lang } from '@/lib/i18n';
+
+export function SearchForm({ id = 'q', defaultValue = '', label, lang = 'en' }: { id?: string; defaultValue?: string; label?: string; lang?: Lang }) {
   return (
-    <form className="search-form" role="search" action="/search">
-      <label className="visually-hidden" htmlFor={id}>{label}</label>
-      <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder="What are you looking for?" />
-      <button type="submit">Search</button>
+    <form className="search-form" role="search" action={localPath(lang, '/search')}>
+      <label className="visually-hidden" htmlFor={id}>{label ?? t(lang, 'searchSite')}</label>
+      <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder={t(lang, 'searchPlaceholder')} />
+      <button type="submit">{t(lang, 'search')}</button>
     </form>
   );
 }

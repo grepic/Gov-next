@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { createSource } from '@/lib/source';
+import { localPath, t, type Lang } from '@/lib/i18n';
+import { currentLang, localSource } from '@/lib/lang';
 import type { Theme } from '@/lib/config';
 import type { Item, Section } from '@/lib/types';
 import { ItemCard, ItemList } from './ItemCard';
@@ -15,7 +16,7 @@ interface HomeProps {
 type Loaded = Record<string, { section: Section; items: Item[] }>;
 
 async function load(sections: Section[], wanted: Record<string, number>): Promise<Loaded> {
-  const source = createSource();
+  const source = await localSource();
   const out: Loaded = {};
   await Promise.all(
     Object.entries(wanted).map(async ([path, limit]) => {
@@ -26,15 +27,15 @@ async function load(sections: Section[], wanted: Record<string, number>): Promis
   return out;
 }
 
-function Block({ title, data, variant = 'grid' }: { title?: string; data?: { section: Section; items: Item[] }; variant?: 'grid' | 'list' }) {
+function Block({ title, data, variant = 'grid', lang }: { title?: string; data?: { section: Section; items: Item[] }; variant?: 'grid' | 'list'; lang: Lang }) {
   if (!data || !data.items.length) return null;
   const { section, items } = data;
   return (
     <section className="block" aria-labelledby={`h-${section.path}`}>
       <div className="wrap">
         <div className="block-head">
-          <h2 id={`h-${section.path}`}>{title ?? section.label}</h2>
-          <Link href={`/${section.path}`}>All {section.label.toLowerCase()}</Link>
+          <h2 id={`h-${section.path}`}>{title ?? t(lang, `section.${section.path}`)}</h2>
+          <Link href={localPath(lang, `/${section.path}`)}>{t(lang, 'allOf', t(lang, `section.${section.path}`).toLowerCase())}</Link>
         </div>
         {variant === 'grid'
           ? <div className="grid">{items.map((i) => <ItemCard key={i.id} item={i} section={section} />)}</div>
@@ -44,13 +45,13 @@ function Block({ title, data, variant = 'grid' }: { title?: string; data?: { sec
   );
 }
 
-function Column({ data }: { data?: { section: Section; items: Item[] } }) {
+function Column({ data, lang }: { data?: { section: Section; items: Item[] }; lang: Lang }) {
   if (!data || !data.items.length) return null;
   return (
     <div>
       <div className="block-head">
-        <h2>{data.section.label}</h2>
-        <Link href={`/${data.section.path}`}>All</Link>
+        <h2>{t(lang, `section.${data.section.path}`)}</h2>
+        <Link href={localPath(lang, `/${data.section.path}`)}>{t(lang, 'all')}</Link>
       </div>
       <ItemList items={data.items} section={data.section} />
     </div>
@@ -59,20 +60,22 @@ function Column({ data }: { data?: { section: Section; items: Item[] } }) {
 
 /** The home page; each design orders and shapes the blocks differently. */
 export async function Home({ theme, name, tagline, sections }: HomeProps) {
+  const lang = await currentLang();
+  const town = name.replace(/^(City|Town|Village|County) of /i, '');
   if (theme === 'destination') {
     const d = await load(sections, { events: 6, places: 6, news: 3 });
     return (
       <>
         <section className="hero">
           <div className="wrap">
-            <h1>Discover {name.replace(/^(City|Town|Village|County) of /i, '')}</h1>
+            <h1>{t(lang, 'discover', town)}</h1>
             <p>{tagline}</p>
-            <SearchForm id="q-hero" label="Search things to do" />
+            <SearchForm id="q-hero" label={t(lang, 'searchThingsToDo')} lang={lang} />
           </div>
         </section>
-        <Block title="Coming up" data={d.events} />
-        <Block title="Things to do" data={d.places} />
-        <Block title="Stories" data={d.news} />
+        <Block title={t(lang, 'comingUp')} data={d.events} lang={lang} />
+        <Block title={t(lang, 'thingsToDo')} data={d.places} lang={lang} />
+        <Block title={t(lang, 'stories')} data={d.news} lang={lang} />
       </>
     );
   }
@@ -88,22 +91,22 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
               <p className="meta">{name}</p>
               {lead ? (
                 <>
-                  <h1><Link href={`/news/${lead.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>{lead.title}</Link></h1>
+                  <h1><Link href={localPath(lang, `/news/${lead.slug}`)} style={{ color: 'inherit', textDecoration: 'none' }}>{lead.title}</Link></h1>
                   <p>{lead.summary}</p>
                 </>
               ) : (
                 <><h1>{name}</h1><p>{tagline}</p></>
               )}
             </div>
-            <div style={{ alignSelf: 'end' }}><SearchForm id="q-hero" /></div>
+            <div style={{ alignSelf: 'end' }}><SearchForm id="q-hero" lang={lang} /></div>
           </div>
         </section>
         <section className="block">
           <div className="wrap two-col">
-            {d.news && rest.length > 0 && <Column data={{ section: d.news.section, items: rest }} />}
-            <Column data={d.events} />
-            <Column data={d.meetings} />
-            <Column data={d.documents} />
+            {d.news && rest.length > 0 && <Column data={{ section: d.news.section, items: rest }} lang={lang} />}
+            <Column data={d.events} lang={lang} />
+            <Column data={d.meetings} lang={lang} />
+            <Column data={d.documents} lang={lang} />
           </div>
         </section>
       </>
@@ -116,22 +119,22 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
       <>
         <section className="hero">
           <div className="wrap">
-            <h1>Grow your business in {name.replace(/^(City|Town|Village|County) of /i, '')}</h1>
+            <h1>{t(lang, 'grow', town)}</h1>
             <p>{tagline}</p>
-            <Link className="button" href="/sites">See available sites</Link>
+            <Link className="button" href={localPath(lang, '/sites')}>{t(lang, 'seeSites')}</Link>
             <div className="stats">
-              <div className="stat"><strong>{d.sites?.items.length ?? 0}</strong>sites and buildings listed</div>
-              <div className="stat"><strong>{d.events?.items.length ?? 0}</strong>upcoming business events</div>
-              <div className="stat"><strong>1 day</strong>to reach a staff contact</div>
+              <div className="stat"><strong>{d.sites?.items.length ?? 0}</strong>{t(lang, 'statSites')}</div>
+              <div className="stat"><strong>{d.events?.items.length ?? 0}</strong>{t(lang, 'statEvents')}</div>
+              <div className="stat"><strong>{t(lang, 'oneDay')}</strong>{t(lang, 'statContact')}</div>
             </div>
           </div>
         </section>
-        <Block title="Available sites" data={d.sites} />
-        <Block title="Business news" data={d.news} variant="list" />
-        <Block title="Events" data={d.events} />
-        <Block title="Our work" data={d.projects} />
-        <Block title="What clients say" data={d.testimonials} />
-        <Block title="Pricing" data={d.pricing} />
+        <Block title={t(lang, 'availableSites')} data={d.sites} lang={lang} />
+        <Block title={t(lang, 'businessNews')} data={d.news} variant="list" lang={lang} />
+        <Block data={d.events} lang={lang} />
+        <Block title={t(lang, 'ourWork')} data={d.projects} lang={lang} />
+        <Block title={t(lang, 'clientsSay')} data={d.testimonials} lang={lang} />
+        <Block data={d.pricing} lang={lang} />
       </>
     );
   }
@@ -144,26 +147,26 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
         <div className="wrap">
           <h1>{name}</h1>
           <p>{tagline}</p>
-          <SearchForm id="q-hero" />
+          <SearchForm id="q-hero" lang={lang} />
         </div>
       </section>
       {d.services && d.services.items.length > 0 && (
         <section className="block" aria-labelledby="h-tasks">
           <div className="wrap">
-            <h2 id="h-tasks">How do I…</h2>
+            <h2 id="h-tasks">{t(lang, 'howDoI')}</h2>
             <ul className="task-grid">
-              {d.services.items.map((s) => <li key={s.id}><Link href={`/services/${s.slug}`}>{s.title}</Link></li>)}
+              {d.services.items.map((s) => <li key={s.id}><Link href={localPath(lang, `/services/${s.slug}`)}>{s.title}</Link></li>)}
             </ul>
           </div>
         </section>
       )}
       <section className="block">
         <div className="wrap two-col">
-          <Column data={d.news} />
-          <Column data={d.events} />
+          <Column data={d.news} lang={lang} />
+          <Column data={d.events} lang={lang} />
         </div>
       </section>
-      <Block data={d.departments} />
+      <Block data={d.departments} lang={lang} />
     </>
   );
 }
