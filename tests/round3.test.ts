@@ -128,6 +128,20 @@ describe('demo files', () => {
   });
 });
 
+describe('demo file visibility', () => {
+  it('leaves out members-only and unpublished items, as for a visitor', async () => {
+    const file = {
+      items: [
+        { type: 'gov_document', title: 'Annual report' },
+        { type: 'gov_document', title: 'Board packet', fields: { members_only: '1' } },
+        { type: 'gov_document', title: 'Draft budget', status: 'draft' },
+      ],
+    };
+    const source = new DemoSource(now, 'UTC', demoContent(file, now, 'UTC'));
+    expect((await source.list(sectionByPath('documents')!)).map((d) => d.title)).toEqual(['Annual report']);
+  });
+});
+
 describe('built-in demo', () => {
   it('has bookings, quick links and a tracked form', async () => {
     const s = new DemoSource(now, 'UTC');

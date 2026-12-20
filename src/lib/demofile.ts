@@ -110,6 +110,8 @@ export function demoContent(file: DemoFile, now: Date, timeZone: string): DemoCo
       if ((raw.status ?? 'publish') === 'publish' && fields.facility) bookings.push({ facility: fields.facility, start: fields.start ?? '', end: fields.end ?? '' });
       continue;
     }
+    // The demo has no sign-in: members-only and unpublished items stay out, as for a visitor.
+    if ((raw.status ?? 'publish') !== 'publish' || fields.members_only === '1') continue;
     const section = sectionByType(raw.type) ?? extra[raw.type];
     if (!section && raw.type !== 'page') continue;
     const path = section?.path ?? 'pages';
