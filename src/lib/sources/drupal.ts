@@ -1,7 +1,7 @@
 import { plainText } from '../html';
-import { ALERT_SECTION, sectionByType } from '../sections';
-import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, toFormDef, toRedirect, type FetchFn, type SourceOptions } from './common';
+import { ALERT_SECTION, PAGE_SECTION, sectionByType } from '../sections';
+import type { Alert, Busy, FormDef, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, SearchHit, Section, Source } from '../types';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, isRef, toBusy, toFormDef, toQuickLinks, toRedirect, toStatus, type FetchFn, type SourceOptions } from './common';
 
 interface Ref {
   type: string;
@@ -161,9 +161,30 @@ export class DrupalSource implements Source {
     return toFormDef(await getJson(this.fetchFn, `${this.read}/api/gov/forms/${id}`, 60));
   }
 
-  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+  async submitForm(id: string, values: Record<string, string>, files: FormFiles = {}, context = ''): Promise<FormResult> {
     if (!/^\d+$/.test(id)) return { ok: false, errors: { form: 'not_found' } };
-    return sendForm(this.fetchFn, `${this.base}/api/gov/forms/${id}`, values);
+    return sendForm(this.fetchFn, `${this.base}/api/gov/forms/${id}`, values, files, /^\d+$/.test(context) ? context : '');
+  }
+
+  async page(slug: string): Promise<Item | null> {
+    if (!/^[a-z0-9-]{1,100}$/.test(slug)) return null;
+    const found = await getJson<{ nid?: number; type?: string }>(this.fetchFn, `${this.read}/api/gov/page?${new URLSearchParams({ path: `/${slug}` })}`, this.revalidate);
+    return found?.nid && found.type === 'page' ? this.get(PAGE_SECTION, String(found.nid)) : null;
+  }
+
+  async requestStatus(ref: string): Promise<RequestStatus | null> {
+    if (!isRef(ref)) return null;
+    return toStatus(await getJson(this.fetchFn, `${this.base}/api/gov/requests/${encodeURIComponent(ref.trim().toUpperCase())}`, 0));
+  }
+
+  async availability(facility: Item): Promise<Busy[]> {
+    const id = facility.slug;
+    if (!/^\d+$/.test(id)) return [];
+    return toBusy(await getJson(this.fetchFn, `${this.read}/api/gov/facilities/${id}/availability`, 300));
+  }
+
+  async quickLinks(): Promise<QuickLink[]> {
+    return toQuickLinks(await getJson(this.fetchFn, `${this.read}/api/gov/quick-links`, this.revalidate));
   }
 
   async redirect(path: string): Promise<Redirect | null> {

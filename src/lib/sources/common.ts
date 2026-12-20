@@ -1,5 +1,5 @@
 import { toInstant } from '../dates';
-import type { Alert, FormDef, FormField, FormResult, Item, ListOptions, Redirect, Section } from '../types';
+import type { Alert, Busy, FormDef, FormField, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, Section } from '../types';
 
 export type FetchFn = (input: string, init?: RequestInit & { next?: { revalidate?: number } }) => Promise<Response>;
 
@@ -38,8 +38,15 @@ export function arrange(items: Item[], section: Section, options: ListOptions, t
   const upcoming = options.upcoming ?? section.upcoming ?? false;
   if (section.order) {
     const { field, dir } = section.order;
-    const n = (i: Item) => Number(i.fields[field] ?? 0) || 0;
-    out = [...out].sort((a, b) => (dir === 'asc' ? n(a) - n(b) : n(b) - n(a)) || a.title.localeCompare(b.title));
+    const sign = dir === 'asc' ? 1 : -1;
+    if (section.fields[field]?.type === 'number') {
+      const n = (i: Item) => Number(i.fields[field] ?? 0) || 0;
+      out = [...out].sort((a, b) => sign * (n(a) - n(b)) || a.title.localeCompare(b.title));
+    } else {
+      // Text order: titles, or course numbers like "LAW 5000".
+      const v = (i: Item) => (field === 'title' ? i.title : i.fields[field] ?? '');
+      out = [...out].sort((a, b) => sign * v(a).localeCompare(v(b), 'en', { numeric: true }) || a.title.localeCompare(b.title));
+    }
   } else if (upcoming && key) {
     const until = section.until;
     const ends = (i: Item): number | null => {
@@ -113,7 +120,7 @@ export function toFormDef(raw: unknown): FormDef | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (r.id === undefined || !Array.isArray(r.fields)) return null;
-  const types = ['text', 'email', 'tel', 'number', 'date', 'textarea', 'select', 'radio', 'checkbox'];
+  const types = ['text', 'email', 'tel', 'number', 'date', 'textarea', 'select', 'radio', 'checkbox', 'file'];
   const fields = (r.fields as Array<Record<string, unknown>>)
     .filter((f) => types.includes(String(f.type)) && /^[a-z0-9_]+$/.test(String(f.name)))
     .map((f) => ({
@@ -126,21 +133,66 @@ export function toFormDef(raw: unknown): FormDef | null {
   return { id: String(r.id), title: String(r.title ?? ''), intro: String(r.intro ?? ''), fields, full: !!r.full };
 }
 
-/** Sends form values to the CMS form API. */
-export async function sendForm(fetchFn: FetchFn, url: string, values: Record<string, string>): Promise<FormResult> {
+/** Sends form values (JSON) or values with files (multipart: "values" as JSON, files as "file_<field>") to the CMS form API. */
+export async function sendForm(fetchFn: FetchFn, url: string, values: Record<string, string>, files: FormFiles = {}, context = ''): Promise<FormResult> {
   try {
-    const res = await fetchFn(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ values }),
-      cache: 'no-store',
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: Record<string, string>; message?: string };
+    const withFiles = Object.keys(files).length > 0;
+    let body: BodyInit;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (withFiles) {
+      const fd = new FormData();
+      fd.set('values', JSON.stringify(values));
+      if (context) fd.set('context', context);
+      for (const [name, file] of Object.entries(files)) fd.set(`file_${name}`, file, file.name ?? name);
+      body = fd;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(context ? { values, context } : { values });
+    }
+    const res = await fetchFn(url, { method: 'POST', headers, body, cache: 'no-store' });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: Record<string, string>; message?: string; ref?: string };
     if (res.status === 429) return { ok: false, errors: { form: 'too_many' } };
-    return { ok: !!data.ok && res.ok, errors: data.errors ?? (res.ok ? {} : { form: 'failed' }), message: data.message };
+    return { ok: !!data.ok && res.ok, errors: data.errors ?? (res.ok ? {} : { form: 'failed' }), message: data.message, ref: typeof data.ref === 'string' && /^\d{1,10}-[A-Z0-9]{4}$/.test(data.ref) ? data.ref : undefined };
   } catch {
     return { ok: false, errors: { form: 'failed' } };
   }
+}
+
+/** Reference numbers look like "1234-K7QF". */
+export function isRef(ref: string): boolean {
+  return /^\d{1,10}-[A-Za-z0-9]{4}$/.test(ref.trim());
+}
+
+/** Normalises a request status answer (same JSON from WordPress and Drupal). */
+export function toStatus(raw: unknown): RequestStatus | null {
+  const r = raw as Record<string, unknown> | null;
+  if (!r || typeof r.ref !== 'string' || typeof r.status !== 'string') return null;
+  return {
+    ref: r.ref,
+    status: r.status,
+    label: String(r.label ?? r.status),
+    form: String(r.form ?? ''),
+    submitted: String(r.submitted ?? ''),
+    updated: String(r.updated ?? ''),
+  };
+}
+
+/** Busy times of a facility. */
+export function toBusy(raw: unknown): Busy[] {
+  const list = (raw as { busy?: unknown } | null)?.busy;
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((b) => ({ start: String((b as Busy).start ?? ''), end: String((b as Busy).end ?? '') }))
+    .filter((b) => /^\d{4}-\d{2}-\d{2}/.test(b.start));
+}
+
+/** Quick links from the CMS: site-relative or https addresses only. */
+export function toQuickLinks(raw: unknown): QuickLink[] {
+  const list = Array.isArray(raw) ? raw : (raw as { links?: unknown } | null)?.links;
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((l) => ({ label: String((l as QuickLink).label ?? ''), url: String((l as QuickLink).url ?? ''), icon: String((l as QuickLink).icon ?? 'info') }))
+    .filter((l) => l.label && (/^\/(?!\/)/.test(l.url) || /^https:\/\//.test(l.url)));
 }
 
 /** Reads a redirect answer; only site-relative paths and https addresses are followed. */

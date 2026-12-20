@@ -29,6 +29,7 @@ export const SECTIONS: Section[] = [
       registration_url: { label: 'Register', type: 'url' },
       online_url: { label: 'Join online', type: 'url' },
       accessibility: { label: 'Accessibility', type: 'textarea' },
+      department: { label: 'Department', type: 'post' },
     },
   },
   {
@@ -40,7 +41,10 @@ export const SECTIONS: Section[] = [
       fee: { label: 'Fee', type: 'text' },
       processing_time: { label: 'Processing time', type: 'text' },
       eligibility: { label: 'Who can apply', type: 'textarea' },
+      icon: { label: 'Icon', type: 'select' },
+      department: { label: 'Department', type: 'post' },
     },
+    hidden: ['icon'],
   },
   {
     path: 'departments', type: 'gov_department', label: 'Departments', singular: 'Department', schema: 'GovernmentOffice',
@@ -161,6 +165,8 @@ export const SECTIONS: Section[] = [
       booking_url: { label: 'Book', type: 'url' },
       contact_email: { label: 'Contact', type: 'email' },
       phone: { label: 'Phone', type: 'tel' },
+      tour_url: { label: 'Virtual tour', type: 'url' },
+      packet: { label: 'Rental packet', type: 'attachment' },
       form: { label: 'Booking request', type: 'post' },
       lat: { label: 'Latitude', type: 'number' },
       lng: { label: 'Longitude', type: 'number' },
@@ -209,6 +215,7 @@ export const SECTIONS: Section[] = [
       goal: { label: 'Goal', type: 'number' },
       raised: { label: 'Raised so far', type: 'number' },
       donate_url: { label: 'Donate', type: 'url' },
+      monthly_url: { label: 'Give monthly', type: 'url' },
       ends: { label: 'Campaign ends', type: 'date' },
       tax_note: { label: 'Tax note', type: 'text' },
     },
@@ -224,6 +231,96 @@ export const SECTIONS: Section[] = [
     },
   },
   // Company sites (gov_portfolio, gov_testimonials, gov_pricing).
+  {
+    path: 'media', type: 'gov_album', label: 'Media & stories', singular: 'Media item', schema: 'CreativeWork',
+    vocabularies: ['gov_collection'], dateField: 'date',
+    intro: 'Photos, videos, oral histories and stories.',
+    fields: {
+      kind: { label: 'Kind', type: 'select' },
+      photos: { label: 'Photos', type: 'image' },
+      video_url: { label: 'Watch the video', type: 'url' },
+      audio_url: { label: 'Listen', type: 'url' },
+      transcript: { label: 'Transcript', type: 'textarea' },
+      date: { label: 'Date', type: 'date' },
+      credit: { label: 'Credit', type: 'text' },
+    },
+    hidden: ['kind', 'transcript'],
+  },
+  {
+    path: 'businesses', type: 'gov_business', label: 'Business directory', singular: 'Business', schema: 'LocalBusiness',
+    vocabularies: ['gov_business_category', 'gov_business_tag'], dateField: '', order: { field: 'title', dir: 'asc' },
+    intro: 'Local businesses, shops and tenants.',
+    fields: {
+      address: { label: 'Address', type: 'textarea' },
+      suite: { label: 'Suite', type: 'text' },
+      phone: { label: 'Phone', type: 'tel' },
+      email: { label: 'Email', type: 'email' },
+      website: { label: 'Website', type: 'url' },
+      hours: { label: 'Hours', type: 'textarea' },
+      lat: { label: 'Latitude', type: 'number' },
+      lng: { label: 'Longitude', type: 'number' },
+    },
+    hidden: ['lat', 'lng'],
+  },
+  {
+    path: 'degrees', type: 'gov_degree', label: 'Degrees & programs', singular: 'Degree program', schema: 'EducationalOccupationalProgram',
+    vocabularies: ['gov_school', 'gov_subject'], dateField: '', order: { field: 'title', dir: 'asc' },
+    intro: 'Degrees, certificates and programs of study.',
+    fields: {
+      level: { label: 'Level', type: 'select' },
+      award: { label: 'Degree awarded', type: 'text' },
+      format: { label: 'Format', type: 'select' },
+      duration: { label: 'Length', type: 'text' },
+      credits: { label: 'Credit hours', type: 'number' },
+      starts: { label: 'Start terms', type: 'text' },
+      tuition: { label: 'Tuition', type: 'text' },
+      requirements: { label: 'Admission requirements', type: 'textarea' },
+      outcomes: { label: 'Career outcomes', type: 'textarea' },
+      apply_url: { label: 'Apply now', type: 'url' },
+      info_url: { label: 'Request information', type: 'url' },
+      visit_url: { label: 'Plan a visit', type: 'url' },
+      contact: { label: 'Admissions contact', type: 'email' },
+    },
+    hidden: ['apply_url', 'info_url', 'visit_url'],
+  },
+  {
+    path: 'courses', type: 'gov_course', label: 'Course catalog', singular: 'Course', schema: 'Course',
+    vocabularies: ['gov_school', 'gov_subject'], dateField: '', order: { field: 'code', dir: 'asc' },
+    intro: 'Courses with credits, prerequisites and when they are offered.',
+    fields: {
+      code: { label: 'Course number', type: 'text' },
+      credits: { label: 'Credits', type: 'number' },
+      prerequisites: { label: 'Prerequisites', type: 'text' },
+      terms: { label: 'Offered', type: 'text' },
+      format: { label: 'Format', type: 'select' },
+      instructor: { label: 'Instructor', type: 'post' },
+    },
+  },
+  {
+    path: 'centers', type: 'gov_center', label: 'Centers & clinics', singular: 'Center', schema: 'Organization',
+    vocabularies: ['gov_school'], dateField: '', order: { field: 'title', dir: 'asc' },
+    intro: 'Research centers, institutes and clinics.',
+    fields: {
+      location: { label: 'Location', type: 'text' },
+      email: { label: 'Email', type: 'email' },
+      phone: { label: 'Phone', type: 'tel' },
+      website: { label: 'Website', type: 'url' },
+      apply_url: { label: 'Apply or get help', type: 'url' },
+      director: { label: 'Director', type: 'post' },
+    },
+  },
+  {
+    path: 'sponsors', type: 'gov_sponsor', label: 'Sponsors & partners', singular: 'Sponsor', schema: 'Organization',
+    vocabularies: [], dateField: '', order: { field: 'order', dir: 'asc' },
+    intro: 'Thank you to the sponsors and partners who make this work possible.',
+    fields: {
+      level: { label: 'Level', type: 'select' },
+      website: { label: 'Website', type: 'url' },
+      logo: { label: 'Logo', type: 'image' },
+      order: { label: 'Order', type: 'number' },
+    },
+    hidden: ['order'],
+  },
   {
     path: 'projects', type: 'gov_project', label: 'Projects', singular: 'Project', schema: 'CreativeWork',
     vocabularies: ['gov_sector'], dateField: '',
@@ -280,6 +377,27 @@ export const ALERT_SECTION: Section = {
     severity: { label: 'Severity', type: 'select' },
     expires: { label: 'Expires', type: 'datetime' },
     link: { label: 'Link', type: 'url' },
+  },
+};
+
+/** Standalone pages at /<slug> (WordPress pages, Drupal basic pages); may show a form. */
+export const PAGE_SECTION: Section = {
+  path: 'pages', type: 'page', label: 'Pages', singular: 'Page', schema: 'WebPage',
+  vocabularies: [], dateField: '', intro: '',
+  fields: {
+    form: { label: 'Form', type: 'post' },
+  },
+};
+
+/** "By the numbers" figures (gov_stats); shown on the home page, not a browsable section. */
+export const STAT_SECTION: Section = {
+  path: 'stats', type: 'gov_stat', label: 'Facts & figures', singular: 'Figure', schema: 'CreativeWork',
+  vocabularies: [], dateField: '', intro: '', order: { field: 'order', dir: 'asc' },
+  fields: {
+    value: { label: 'Number', type: 'text' },
+    source: { label: 'Source', type: 'text' },
+    link: { label: 'Link', type: 'url' },
+    order: { label: 'Order', type: 'number' },
   },
 };
 

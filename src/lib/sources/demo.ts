@@ -1,5 +1,6 @@
-import { ALERT_SECTION, SECTIONS } from '../sections';
-import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
+import { ALERT_SECTION, PAGE_SECTION, SECTIONS } from '../sections';
+import type { DemoContent } from '../demofile';
+import type { Alert, Busy, FormDef, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, SearchHit, Section, Source } from '../types';
 import { activeAlerts, arrange } from './common';
 
 /** Wall-clock "YYYY-MM-DDTHH:MM" a number of days from now. */
@@ -32,19 +33,19 @@ function seeds(now: Date): Record<string, Seed[]> {
       s('Leaf collection extended', 'Crews will pick up bagged leaves at the curb through the end of the month.', {}, ['Public works'], at(now, -12, 8)),
     ],
     events: [
-      s('Winter farmers market', 'Local produce, baked goods and crafts in the Civic Center hall.', { start: at(now, 3, 9), end: at(now, 3, 13), location: 'Civic Center Hall', cost: 'Free', organizer: 'Parks & Recreation' }, ['Markets']),
+      s('Winter farmers market', 'Local produce, baked goods and crafts in the Civic Center hall.', { start: at(now, 3, 9), end: at(now, 3, 13), location: 'Civic Center Hall', cost: 'Free', organizer: 'Parks & Recreation', department: 'departments-2' }, ['Markets']),
       s('City Council meeting', 'Regular meeting of the City Council. Public comment opens at 6:30 p.m.', { start: at(now, 6, 18, 30), location: 'Council Chambers, City Hall', online_url: 'https://example.gov/live' }, ['Government']),
       s('Riverfront lantern walk', 'An evening walk along the river trail with live music and hot cider.', { start: at(now, 10, 17, 30), location: 'Riverfront Park', cost: 'Free', accessibility: 'Paved route, wheelchair accessible.' }, ['Festivals']),
       s('Small business workshop', 'How to apply for the façade improvement grant.', { start: at(now, 14, 12), location: 'Riverton Library, Room B', registration_url: 'https://example.gov/register' }, ['Business']),
       s('Fall clean-up day', 'Volunteers cleaned up the riverbank.', { start: at(now, -20, 9), location: 'Riverfront Park' }, ['Volunteer']),
     ],
     services: [
-      s('Pay a utility bill', 'Pay water and sewer bills online, by phone or in person.', { online_url: 'https://example.gov/pay', fee: 'No fee for bank transfer' }, ['Payments']),
-      s('Report a pothole', 'Tell Public Works about road damage and track the repair.', { online_url: 'https://example.gov/report', processing_time: 'Usually within 5 working days' }, ['Report a problem']),
-      s('Apply for a building permit', 'Permits for new construction, additions, decks and fences.', { online_url: 'https://example.gov/permits', fee: 'From $75', processing_time: '10 working days' }, ['Permits & licenses']),
-      s('Trash and recycling schedule', 'Find your pickup day and what goes in each cart.', {}, ['Trash & recycling']),
-      s('Reserve a park shelter', 'Book a picnic shelter for family events and parties.', { online_url: 'https://example.gov/parks/reserve', fee: '$40 per day' }, ['Parks & recreation']),
-      s('Register to vote', 'Check your registration and find your polling place.', { eligibility: 'U.S. citizens aged 18 or over who live in Riverton.' }, ['Elections']),
+      s('Pay a utility bill', 'Pay water and sewer bills online, by phone or in person.', { online_url: 'https://example.gov/pay', fee: 'No fee for bank transfer', icon: 'pay' }, ['Payments']),
+      s('Report a pothole', 'Tell Public Works about road damage and track the repair.', { online_url: 'https://example.gov/report', processing_time: 'Usually within 5 working days', icon: 'report' }, ['Report a problem']),
+      s('Apply for a building permit', 'Permits for new construction, additions, decks and fences.', { online_url: 'https://example.gov/permits', fee: 'From $75', processing_time: '10 working days', icon: 'permit' }, ['Permits & licenses']),
+      s('Trash and recycling schedule', 'Find your pickup day and what goes in each cart.', { icon: 'trash' }, ['Trash & recycling']),
+      s('Reserve a park shelter', 'Book a picnic shelter for family events and parties.', { online_url: 'https://example.gov/parks/reserve', fee: '$40 per day', icon: 'parks' }, ['Parks & recreation']),
+      s('Register to vote', 'Check your registration and find your polling place.', { eligibility: 'U.S. citizens aged 18 or over who live in Riverton.', icon: 'apply' }, ['Elections']),
     ],
     departments: [
       s('Public Works', 'Streets, water, sewer and trash collection.', { phone: '(555) 010-2100', email: 'publicworks@example.gov', hours: 'Mon–Fri 7:30 a.m. – 4:30 p.m.' }),
@@ -124,6 +125,38 @@ function seeds(now: Date): Record<string, Seed[]> {
       s('Winter farmers market', 'Saturdays at the Civic Center Hall.', { link: '/events', link_text: 'See events', weight: '1' }),
       s('Pay your utility bill online', 'No fee for bank transfer.', { link: '/services', link_text: 'Pay now', weight: '2' }),
     ],
+    media: [
+      s('Riverton then and now', 'Photos of Main Street from 1920 to today.', { kind: 'photos', credit: 'Riverton Historical Society', date: day(now, -40) }, ['Photos']),
+      s('Growing up by the river', 'An oral history with a lifelong resident.', { kind: 'oral_history', audio_url: 'https://example.org/audio.mp3', transcript: 'We fished off the old depot bridge every summer…', date: day(now, -90) }, ['Oral histories']),
+    ],
+    businesses: [
+      s('Riverbend Coffee', 'Coffee roaster and café on the square.', { address: '12 Courthouse Square', phone: '(555) 010-3300', website: 'https://example.com/riverbend', hours: 'Mon–Sat 6 a.m. – 4 p.m.' }, ['Food & drink', 'Locally owned', 'Women-owned']),
+      s('Main Street Hardware', 'Tools, paint and garden supplies since 1948.', { address: '41 Main St', phone: '(555) 010-3410' }, ['Shopping', 'Locally owned']),
+    ],
+    degrees: [
+      s('Juris Doctor (JD)', 'A three-year program with clinics, externships and a bar preparation course.', { level: 'professional', award: 'JD', format: 'on_campus', duration: '3 years full time', credits: '88', starts: 'Fall', apply_url: 'https://example.edu/apply', info_url: 'https://example.edu/info', visit_url: 'https://example.edu/visit' }, ['College of Law']),
+      s('Master of Laws (LL.M.)', 'One year of advanced study for lawyers.', { level: 'master', award: 'LL.M.', format: 'hybrid', duration: '1 year', credits: '24', apply_url: 'https://example.edu/apply' }, ['College of Law']),
+    ],
+    courses: [
+      s('Constitutional Law', 'Structure of government and individual rights.', { code: 'LAW 5500', credits: '4', terms: 'Fall, Spring', format: 'lecture' }, ['College of Law']),
+      s('Civil Procedure', 'How civil cases move through the courts.', { code: 'LAW 5100', credits: '4', terms: 'Fall', format: 'lecture' }, ['College of Law']),
+      s('Public Interest Clinic', 'Represent clients under faculty supervision.', { code: 'LAW 7800', credits: '6', prerequisites: 'LAW 5100', terms: 'Spring', format: 'clinic' }, ['College of Law']),
+    ],
+    centers: [
+      s('Public Interest Law Center', 'Free legal help for residents, run by students and faculty.', { location: 'Room 210', email: 'clinic@example.edu', apply_url: 'https://example.edu/clinic' }, ['College of Law']),
+    ],
+    sponsors: [
+      s('Riverton Community Bank', 'Presenting sponsor of the summer concert series.', { level: 'presenting', website: 'https://example.com/bank', order: '1' }),
+      s('Riverbend Coffee', 'Community partner.', { level: 'partner', order: '5' }),
+    ],
+    stats: [
+      s('residents', '', { value: '18,400', order: '1' }),
+      s('acres of parks', '', { value: '420', order: '2' }),
+      s('miles of river trail', '', { value: '9', order: '3' }),
+    ],
+    pages: [
+      s('Report a concern', 'Tell us about potholes, streetlights, graffiti and other problems. You get a reference number to follow the repair.', { form: '2' }),
+    ],
     alerts: [
       s('Water main repair on Oak Street: expect low pressure until 6 p.m.', '', { severity: 'warning', expires: at(now, 1, 23) }),
     ],
@@ -132,11 +165,28 @@ function seeds(now: Date): Record<string, Seed[]> {
 
 /** A fictional town, so the frontend runs and builds with no CMS. */
 export class DemoSource implements Source {
-  readonly name = 'demo';
+  readonly name: string = 'demo';
   private readonly items: Map<string, Item[]>;
+  private readonly forms: DemoContent['forms'];
+  private readonly bookings: DemoContent['bookings'];
+  private readonly links: QuickLink[];
+  /** Tracked requests sent in this process, so the status page has something to show. */
+  private readonly sent = new Map<string, RequestStatus>();
 
-  constructor(private readonly now: Date = new Date(), private readonly timeZone = 'UTC') {
+  /** With content, shows a demo file (GOV_DEMO_FILE) instead of the built-in town. */
+  constructor(private readonly now: Date = new Date(), private readonly timeZone = 'UTC', content?: DemoContent) {
     this.items = new Map();
+    if (content) {
+      this.name = 'demo-file';
+      this.items = content.items;
+      this.forms = content.forms;
+      this.bookings = content.bookings;
+      this.links = content.quickLinks;
+      return;
+    }
+    this.forms = new Map();
+    this.bookings = [{ facility: 'facilities-1', start: at(now, 5, 10), end: at(now, 5, 14) }, { facility: 'facilities-1', start: day(now, 12), end: '' }];
+    this.links = [];
     for (const [path, list] of Object.entries(seeds(now))) {
       this.items.set(path, list.map((seed, i) => ({
         ...seed,
@@ -181,6 +231,22 @@ export class DemoSource implements Source {
   }
 
   async form(id: string): Promise<FormDef | null> {
+    const fromFile = this.forms.get(id);
+    if (fromFile) return { id: fromFile.id, title: fromFile.title, intro: fromFile.intro, fields: fromFile.fields, full: false };
+    if (id === '2') {
+      return {
+        id: '2',
+        title: 'Report a concern',
+        intro: 'You get a reference number to follow the repair.',
+        full: false,
+        fields: [
+          { type: 'select', label: 'Type of problem', name: 'type_of_problem', required: true, options: ['Pothole', 'Streetlight out', 'Graffiti', 'Other'] },
+          { type: 'textarea', label: 'Where is it?', name: 'where_is_it', required: true, options: [] },
+          { type: 'file', label: 'Photo', name: 'photo', required: false, options: [] },
+          { type: 'email', label: 'Email', name: 'email', required: true, options: [] },
+        ],
+      };
+    }
     if (id !== '1') return null;
     return {
       id: '1',
@@ -196,16 +262,49 @@ export class DemoSource implements Source {
     };
   }
 
-  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+  async submitForm(id: string, values: Record<string, string>, files: FormFiles = {}): Promise<FormResult> {
     const def = await this.form(id);
     if (!def) return { ok: false, errors: { form: 'not_found' } };
     const errors: Record<string, string> = {};
     for (const f of def.fields) {
+      if (f.type === 'file') {
+        const file = files[f.name];
+        if (f.required && !file) errors[f.name] = `Attach ${f.label.toLowerCase()}`;
+        else if (file && file.size > 10485760) errors[f.name] = `${f.label} must be smaller than 10 MB`;
+        continue;
+      }
       const v = (values[f.name] ?? '').trim();
       if (f.required && !v) errors[f.name] = `Enter ${f.label.toLowerCase()}`;
       else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = 'Enter a valid email address';
     }
-    return Object.keys(errors).length ? { ok: false, errors } : { ok: true, errors: {}, message: 'Thank you. We have received your form.' };
+    if (Object.keys(errors).length) return { ok: false, errors };
+    const tracked = id === '2' || !!this.forms.get(id)?.track;
+    if (!tracked) return { ok: true, errors: {}, message: 'Thank you. We have received your form.' };
+    const ref = `${1000 + this.sent.size + 1}-DEMO`;
+    const at = this.now.toISOString();
+    this.sent.set(ref, { ref, status: 'new', label: 'Received', form: def.title, submitted: at, updated: at });
+    return { ok: true, errors: {}, message: `Thank you. We have received your form. Your reference number is ${ref}.`, ref };
+  }
+
+  async requestStatus(ref: string): Promise<RequestStatus | null> {
+    const key = ref.trim().toUpperCase();
+    if (this.sent.has(key)) return this.sent.get(key) ?? null;
+    // A sample so the status page can be shown in a demo.
+    return key === '1001-DEMO' ? { ref: key, status: 'in_progress', label: 'In progress', form: 'Report a concern', submitted: this.now.toISOString(), updated: this.now.toISOString() } : null;
+  }
+
+  async availability(facility: Item): Promise<Busy[]> {
+    return this.bookings.filter((b) => b.facility === facility.id || b.facility === facility.slug).map((b) => ({ start: b.start, end: b.end }));
+  }
+
+  async quickLinks(): Promise<QuickLink[]> {
+    if (this.links.length) return this.links;
+    const services = this.items.get('services') ?? [];
+    return services.filter((s) => s.fields.icon).slice(0, 8).map((s) => ({ label: s.title, url: `/services/${s.slug}`, icon: s.fields.icon }));
+  }
+
+  async page(slug: string): Promise<Item | null> {
+    return (this.items.get(PAGE_SECTION.path) ?? []).find((p) => p.slug === slug) ?? null;
   }
 
   async redirect(path: string): Promise<Redirect | null> {

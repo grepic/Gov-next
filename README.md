@@ -69,6 +69,29 @@ Also on every site:
 - `GOV_TRANSLATE=es,vi,zh-CN` adds a Translate button; Google Translate loads only when pressed.
 - `GOV_GA_ID=G-…` adds GA4 behind a consent banner; nothing loads before Accept, advertising storage stays off.
 
+Added from current city, county and university RFPs:
+
+| Section or page | CMS module | On the page |
+|---|---|---|
+| Home "I want to…" tiles | gov-departments / gov_departments | Icon quick links (`/wp-json/gov/v1/quick-links`, `/api/gov/quick-links`), else the services list |
+| Home figures | gov-stats / gov_stats | "By the numbers" band |
+| `/media` | gov-gallery / gov_gallery | Photos, video, audio and oral histories with transcripts |
+| `/businesses` | gov-business / gov_business | Business or tenant directory with categories |
+| `/degrees`, `/courses`, `/centers` | gov-academics / gov_academics | Degree pages with Apply / Request info / Visit, course catalog, centers and clinics |
+| `/sponsors` | gov-donations / gov_donations | Sponsors by level; campaigns get a "Give monthly" link |
+| `/request-status` | gov-forms / gov_forms | Look up a request by its reference number (for example `1001-ABCD`) |
+| `/map` | gov-maps / gov_maps | Everything with a location on one map |
+| `/llms.txt` | gov-search / gov_search | Plain-text guide to the site for AI search tools |
+
+Forms take file uploads (up to 10 MB, checked in the CMS too) and tracked
+forms answer with a reference number. Facility pages list times already
+booked. Event lists filter by department (`/events?department=…`). A page in
+the CMS that is not part of a section is served at `/<slug>` with its form.
+
+Demo content from a file: `GOV_DEMO_FILE=demo/riverton.json` (with
+`GOV_SOURCE=demo`) shows the same JSON that `wp gov demo` and `drush gov:demo`
+import, so one file fills all three platforms.
+
 ## Run
 
 ```bash
@@ -86,6 +109,8 @@ checks that every page answers.
 ## Česky
 
 Nové sekce z uzavřených zakázek měst: zařízení a pronájmy (`/facilities`), kurzy a programy (`/programs`), komise (`/boards`), dary (`/give`), historie (`/history`) a slidy na úvodní stránce. Dále formuláře z CMS, sdílení, RSS, kalendář .ics, přesměrování starých adres, tlačítko Translate a GA4 se souhlasem.
+
+Ze současných zakázek měst a univerzit: dlaždice „Chci…“ s ikonami, čísla na úvodní stránce, média a orální historie, adresář firem a nájemců, studijní programy, katalog kurzů, centra a kliniky, sponzoři, stav žádosti podle referenčního čísla, mapa všeho, llms.txt, nahrávání souborů ve formulářích, obsazené termíny u zařízení a kalendář podle odboru. Demo obsah ze souboru: `GOV_DEMO_FILE`.
 
 Vícejazyčnost: `GOV_LANGUAGES=en,es` přidá španělštinu na adresách `/es/…` s přepínačem jazyků; obsah se bere přeložený z WordPressu nebo Drupalu.
 

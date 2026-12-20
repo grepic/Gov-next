@@ -4,6 +4,8 @@ import { currentLang, localSource } from '@/lib/lang';
 import type { Theme } from '@/lib/config';
 import type { Item, Section } from '@/lib/types';
 import { ItemCard, ItemList } from './ItemCard';
+import { QuickLinks, Stats } from './QuickLinks';
+import { STAT_SECTION } from '@/lib/sections';
 import { SearchForm } from './SearchForm';
 
 interface HomeProps {
@@ -58,9 +60,17 @@ function Column({ data, lang }: { data?: { section: Section; items: Item[] }; la
   );
 }
 
+/** Figures for the "By the numbers" band, if the CMS has any. */
+async function figures() {
+  const source = await localSource();
+  const items = await source.list(STAT_SECTION, { limit: 6 }).catch(() => []);
+  return items.filter((i) => i.fields.value).map((i) => ({ value: i.fields.value, label: i.title, link: i.fields.link }));
+}
+
 /** The home page; each design orders and shapes the blocks differently. */
 export async function Home({ theme, name, tagline, sections }: HomeProps) {
   const lang = await currentLang();
+  const stats = await figures();
   const town = name.replace(/^(City|Town|Village|County) of /i, '');
   if (theme === 'destination') {
     const d = await load(sections, { events: 6, places: 6, news: 3 });
@@ -81,7 +91,7 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
   }
 
   if (theme === 'institutional') {
-    const d = await load(sections, { news: 5, events: 4, meetings: 4, documents: 4 });
+    const d = await load(sections, { news: 5, events: 4, meetings: 4, documents: 4, degrees: 6, media: 3 });
     const [lead, ...rest] = d.news?.items ?? [];
     return (
       <>
@@ -109,6 +119,9 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
             <Column data={d.documents} lang={lang} />
           </div>
         </section>
+        <Stats items={stats} lang={lang} />
+        <Block data={d.degrees} lang={lang} />
+        <Block data={d.media} lang={lang} />
       </>
     );
   }
@@ -141,6 +154,7 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
 
   // civic-clear: task first.
   const d = await load(sections, { services: 8, news: 4, events: 4, departments: 6 });
+  const links = await (await localSource()).quickLinks().catch(() => []);
   return (
     <>
       <section className="hero">
@@ -150,7 +164,12 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
           <SearchForm id="q-hero" lang={lang} />
         </div>
       </section>
-      {d.services && d.services.items.length > 0 && (
+      {links.length > 0 && (
+        <section className="block">
+          <div className="wrap"><QuickLinks links={links} lang={lang} /></div>
+        </section>
+      )}
+      {!links.length && d.services && d.services.items.length > 0 && (
         <section className="block" aria-labelledby="h-tasks">
           <div className="wrap">
             <h2 id="h-tasks">{t(lang, 'howDoI')}</h2>
@@ -160,6 +179,7 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
           </div>
         </section>
       )}
+      <Stats items={stats} lang={lang} />
       <section className="block">
         <div className="wrap two-col">
           <Column data={d.news} lang={lang} />

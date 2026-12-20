@@ -74,7 +74,7 @@ export interface ListOptions {
 
 /** One field of a CMS form (gov-forms / gov_forms "type | Label | required | options"). */
 export interface FormField {
-  type: 'text' | 'email' | 'tel' | 'number' | 'date' | 'textarea' | 'select' | 'radio' | 'checkbox';
+  type: 'text' | 'email' | 'tel' | 'number' | 'date' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file';
   label: string;
   name: string;
   required: boolean;
@@ -94,6 +94,34 @@ export interface FormResult {
   ok: boolean;
   errors: Record<string, string>;
   message?: string;
+  /** Reference number of a tracked request (311, permits), e.g. "1234-K7QF". */
+  ref?: string;
+}
+
+/** A file sent with a form: the browser's File, keyed by the form field name. */
+export type FormFiles = Record<string, Blob & { name?: string }>;
+
+/** Public status of a tracked request; never the person's answers. */
+export interface RequestStatus {
+  ref: string;
+  status: string;
+  label: string;
+  form: string;
+  submitted: string;
+  updated: string;
+}
+
+/** A confirmed booking of a facility: only the times. */
+export interface Busy {
+  start: string;
+  end: string;
+}
+
+/** An "I want to…" tile on the home page. */
+export interface QuickLink {
+  label: string;
+  url: string;
+  icon: string;
 }
 
 export interface Redirect {
@@ -111,8 +139,16 @@ export interface Source {
   subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }>;
   /** A published form's fields, for forms placed on facilities, programs and boards. */
   form(id: string): Promise<FormDef | null>;
-  /** Sends a form; the CMS validates, stores and emails it. */
-  submitForm(id: string, values: Record<string, string>): Promise<FormResult>;
+  /** Sends a form with any attached files; the CMS validates, stores and emails it. Context: the page it was on (a facility for bookings). */
+  submitForm(id: string, values: Record<string, string>, files?: FormFiles, context?: string): Promise<FormResult>;
+  /** Status of a tracked request by its reference number. */
+  requestStatus(ref: string): Promise<RequestStatus | null>;
+  /** Times a facility is already booked. */
+  availability(facility: Item): Promise<Busy[]>;
+  /** "I want to…" tiles: the list set in the CMS, or services that have an icon. */
+  quickLinks(): Promise<QuickLink[]>;
+  /** A standalone page (About, Report a concern) by its address, e.g. "report-a-concern". */
+  page(slug: string): Promise<Item | null>;
   /** Where an old address (from the previous website) moved to. */
   redirect(path: string): Promise<Redirect | null>;
 }

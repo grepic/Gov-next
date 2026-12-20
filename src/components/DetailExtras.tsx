@@ -20,6 +20,14 @@ export async function DetailExtras({ item, section, url, lang }: { item: Item; s
   if (section.path === 'boards' && meetingSection) {
     meetings = (await source.list(meetingSection, { upcoming: false })).filter((m) => m.terms.includes(item.title)).slice(0, 5);
   }
+  const busy = section.path === 'facilities' ? await source.availability(item).catch(() => []) : [];
+  const context = section.path === 'facilities' ? (source.name === 'drupal' ? item.slug : item.id) : '';
+  const fmt = (v: string) => {
+    if (!v) return '';
+    const [d, time] = v.split('T');
+    const day = new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    return time ? `${day} ${time.slice(0, 5)}` : day;
+  };
   const goal = Number(f.goal ?? 0);
   const pct = progress(goal, Number(f.raised ?? 0));
   return (
@@ -31,7 +39,34 @@ export async function DetailExtras({ item, section, url, lang }: { item: Item; s
         </div>
       )}
       {section.path === 'give' && f.donate_url?.startsWith('https://') && (
-        <p><a className="button" href={f.donate_url} rel="noopener">{t(lang, 'donate')}</a></p>
+        <p className="actions">
+          <a className="button" href={f.donate_url} rel="noopener">{t(lang, 'donate')}</a>
+          {f.monthly_url?.startsWith('https://') && <a className="button secondary" href={f.monthly_url} rel="noopener">{t(lang, 'field.monthly_url')}</a>}
+        </p>
+      )}
+      {section.path === 'degrees' && (f.apply_url || f.info_url || f.visit_url) && (
+        <p className="actions">
+          {f.apply_url && <a className="button" href={f.apply_url}>{t(lang, 'applyNow')}</a>}
+          {f.info_url && <a className="button secondary" href={f.info_url}>{t(lang, 'requestInfo')}</a>}
+          {f.visit_url && <a className="button secondary" href={f.visit_url}>{t(lang, 'planVisit')}</a>}
+        </p>
+      )}
+      {section.path === 'media' && f.audio_url?.startsWith('https://') && (
+        <figure className="media-audio"><audio controls preload="none" src={f.audio_url} /></figure>
+      )}
+      {section.path === 'media' && f.transcript && (
+        <details className="transcript"><summary>{t(lang, 'transcript')}</summary><p style={{ whiteSpace: 'pre-line' }}>{f.transcript}</p></details>
+      )}
+      {section.path === 'departments' && (
+        <p><Link href={`/events?department=${encodeURIComponent(item.slug)}`}>{t(lang, 'departmentCalendar')}</Link></p>
+      )}
+      {section.path === 'facilities' && (
+        <section className="availability" aria-labelledby="h-booked">
+          <h2 id="h-booked">{t(lang, 'alreadyBooked')}</h2>
+          {busy.length ? (
+            <ul>{busy.map((b) => <li key={b.start + b.end}><time dateTime={b.start}>{fmt(b.start)}</time>{b.end && <> – {b.end.slice(0, 10) === b.start.slice(0, 10) ? b.end.slice(11, 16) : fmt(b.end)}</>}</li>)}</ul>
+          ) : <p>{t(lang, 'noBookings')}</p>}
+        </section>
       )}
       {map && (
         <figure className="map">
@@ -42,7 +77,7 @@ export async function DetailExtras({ item, section, url, lang }: { item: Item; s
       {form && (
         <section className="block-form" aria-labelledby="h-form">
           <h2 id="h-form">{form.title || t(lang, 'form')}</h2>
-          <CmsForm def={form} lang={lang} />
+          <CmsForm def={form} lang={lang} context={context} />
         </section>
       )}
       {meetings.length > 0 && meetingSection && (

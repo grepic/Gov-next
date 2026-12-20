@@ -1,7 +1,7 @@
 import { plainText, lastSegment } from '../html';
-import { ALERT_SECTION, sectionByType } from '../sections';
-import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, toFormDef, toRedirect, type FetchFn, type SourceOptions } from './common';
+import { ALERT_SECTION, PAGE_SECTION, sectionByType } from '../sections';
+import type { Alert, Busy, FormDef, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, SearchHit, Section, Source } from '../types';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, isRef, toBusy, toFormDef, toQuickLinks, toRedirect, toStatus, type FetchFn, type SourceOptions } from './common';
 
 interface WpPost {
   id: number;
@@ -72,7 +72,7 @@ export class WordPressSource implements Source {
   private url(type: string, query: Record<string, string>, media = false): string {
     const qs = new URLSearchParams({ _embed: media ? 'wp:term,wp:featuredmedia' : 'wp:term', ...query });
     if (this.lang) qs.set('lang', this.lang);
-    return `${this.base}/wp-json/wp/v2/${type}?${qs}`;
+    return `${this.base}/wp-json/wp/v2/${type === 'page' ? 'pages' : type}?${qs}`;
   }
 
   private hasImage(section: Section): boolean {
@@ -120,9 +120,29 @@ export class WordPressSource implements Source {
     return toFormDef(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/forms/${id}`, 60));
   }
 
-  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+  async submitForm(id: string, values: Record<string, string>, files: FormFiles = {}, context = ''): Promise<FormResult> {
     if (!/^\d+$/.test(id)) return { ok: false, errors: { form: 'not_found' } };
-    return sendForm(this.fetchFn, `${this.base}/wp-json/gov/v1/forms/${id}`, values);
+    return sendForm(this.fetchFn, `${this.base}/wp-json/gov/v1/forms/${id}`, values, files, /^\d+$/.test(context) ? context : '');
+  }
+
+  async page(slug: string): Promise<Item | null> {
+    if (!/^[a-z0-9-]{1,100}$/.test(slug)) return null;
+    return this.get(PAGE_SECTION, slug);
+  }
+
+  async requestStatus(ref: string): Promise<RequestStatus | null> {
+    if (!isRef(ref)) return null;
+    return toStatus(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/requests/${encodeURIComponent(ref.trim().toUpperCase())}`, 0));
+  }
+
+  async availability(facility: Item): Promise<Busy[]> {
+    const id = facility.id;
+    if (!/^\d+$/.test(id)) return [];
+    return toBusy(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/facilities/${id}/availability`, 300));
+  }
+
+  async quickLinks(): Promise<QuickLink[]> {
+    return toQuickLinks(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/quick-links`, this.revalidate));
   }
 
   async redirect(path: string): Promise<Redirect | null> {
