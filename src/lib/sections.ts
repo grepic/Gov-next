@@ -145,6 +145,84 @@ export const SECTIONS: Section[] = [
       price: { label: 'Price', type: 'text' },
     },
   },
+  // City features from closed RFPs (gov_facilities, gov_programs, gov_boards, gov_donations, gov_timeline).
+  {
+    path: 'facilities', type: 'gov_facility', label: 'Parks & facilities', singular: 'Facility', schema: 'CivicStructure',
+    vocabularies: ['gov_facility_type'], dateField: '',
+    intro: 'Parks, halls and rooms you can visit or rent.',
+    hidden: ['lat', 'lng', 'form'],
+    fields: {
+      address: { label: 'Address', type: 'textarea' },
+      capacity: { label: 'Capacity', type: 'number' },
+      amenities: { label: 'Amenities', type: 'textarea' },
+      rates: { label: 'Rental rates', type: 'textarea' },
+      hours: { label: 'Hours', type: 'textarea' },
+      accessibility: { label: 'Accessibility', type: 'textarea' },
+      booking_url: { label: 'Book', type: 'url' },
+      contact_email: { label: 'Contact', type: 'email' },
+      phone: { label: 'Phone', type: 'tel' },
+      form: { label: 'Booking request', type: 'post' },
+      lat: { label: 'Latitude', type: 'number' },
+      lng: { label: 'Longitude', type: 'number' },
+    },
+  },
+  {
+    path: 'programs', type: 'gov_program', label: 'Classes & programs', singular: 'Program', schema: 'EducationEvent',
+    vocabularies: ['gov_program_category'], dateField: 'start', upcoming: true, until: 'end',
+    intro: 'Classes, camps and recreation programs.',
+    hidden: ['form'],
+    fields: {
+      start: { label: 'Starts', type: 'date' },
+      end: { label: 'Ends', type: 'date' },
+      schedule: { label: 'When', type: 'text' },
+      location: { label: 'Location', type: 'text' },
+      ages: { label: 'Ages', type: 'text' },
+      fee: { label: 'Fee', type: 'text' },
+      capacity: { label: 'Places', type: 'number' },
+      registration_url: { label: 'Register', type: 'url' },
+      instructor: { label: 'Instructor', type: 'text' },
+      form: { label: 'Registration', type: 'post' },
+    },
+  },
+  {
+    path: 'boards', type: 'gov_board', label: 'Boards & commissions', singular: 'Board', schema: 'GovernmentOrganization',
+    vocabularies: [], dateField: '',
+    intro: 'Who serves, when they meet and how to apply.',
+    hidden: ['form'],
+    fields: {
+      members: { label: 'Members', type: 'textarea' },
+      schedule: { label: 'Meets', type: 'text' },
+      seats: { label: 'Seats', type: 'number' },
+      vacancies: { label: 'Open seats', type: 'number' },
+      apply_url: { label: 'Apply', type: 'url' },
+      staff_contact: { label: 'Staff contact', type: 'email' },
+      authority: { label: 'Created by', type: 'text' },
+      form: { label: 'Application', type: 'post' },
+    },
+  },
+  {
+    path: 'give', type: 'gov_campaign', label: 'Ways to give', singular: 'Campaign', schema: 'CreativeWork',
+    vocabularies: [], dateField: '',
+    intro: 'Support parks, the library and community projects.',
+    hidden: ['goal', 'raised'],
+    fields: {
+      goal: { label: 'Goal', type: 'number' },
+      raised: { label: 'Raised so far', type: 'number' },
+      donate_url: { label: 'Donate', type: 'url' },
+      ends: { label: 'Campaign ends', type: 'date' },
+      tax_note: { label: 'Tax note', type: 'text' },
+    },
+  },
+  {
+    path: 'history', type: 'gov_milestone', label: 'History', singular: 'Milestone', schema: 'CreativeWork',
+    vocabularies: [], dateField: '', order: { field: 'year', dir: 'asc' },
+    intro: 'Milestones in the life of our community.',
+    hidden: ['year'],
+    fields: {
+      year: { label: 'Year', type: 'number' },
+      date_label: { label: 'Date', type: 'text' },
+    },
+  },
   // Company sites (gov_portfolio, gov_testimonials, gov_pricing).
   {
     path: 'projects', type: 'gov_project', label: 'Projects', singular: 'Project', schema: 'CreativeWork',
@@ -202,5 +280,18 @@ export const ALERT_SECTION: Section = {
     severity: { label: 'Severity', type: 'select' },
     expires: { label: 'Expires', type: 'datetime' },
     link: { label: 'Link', type: 'url' },
+  },
+};
+
+/** Home page slides (gov_slides); not a browsable section. WordPress uses the featured image. */
+export const SLIDE_SECTION: Section = {
+  path: 'slides', type: 'gov_slide', label: 'Slides', singular: 'Slide', schema: 'CreativeWork',
+  vocabularies: [], dateField: '', intro: '', order: { field: 'weight', dir: 'asc' },
+  fields: {
+    image: { label: 'Image', type: 'image' },
+    alt: { label: 'Image description', type: 'text' },
+    link: { label: 'Link', type: 'url' },
+    link_text: { label: 'Button text', type: 'text' },
+    weight: { label: 'Order', type: 'number' },
   },
 };

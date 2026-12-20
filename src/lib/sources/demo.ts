@@ -1,5 +1,5 @@
 import { ALERT_SECTION, SECTIONS } from '../sections';
-import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
+import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
 import { activeAlerts, arrange } from './common';
 
 /** Wall-clock "YYYY-MM-DDTHH:MM" a number of days from now. */
@@ -99,6 +99,31 @@ function seeds(now: Date): Record<string, Seed[]> {
       s('Riverton Business Park, Lot 7', 'Shovel-ready lot with all utilities at the site.', { offer: 'Sale', acreage: '12.5', zoning: 'Light industrial', price: 'Call for price' }, ['Land']),
       s('Former Hardware Building', 'Two-story brick building downtown, ground-floor retail.', { offer: 'Lease', sqft: '8400', zoning: 'Downtown mixed use' }, ['Buildings']),
     ],
+    facilities: [
+      s('Riverfront Park Pavilion', 'A covered pavilion by the river with picnic tables and grills.', { address: '100 River Rd', capacity: '120', amenities: 'Picnic tables\nGrills\nRestrooms\nPower outlets', rates: 'Residents $40 a day\nNon-residents $60 a day', hours: 'Dawn to dusk', accessibility: 'Paved path from the parking lot, accessible restrooms.', form: '1', lat: '41.8781', lng: '-87.6298' }, ['Parks']),
+      s('Community Center Hall', 'A hall for meetings, classes and family events.', { address: '200 Main St', capacity: '250', amenities: 'Kitchen\nStage\nProjector', rates: '$75 an hour', phone: '(555) 010-2200', booking_url: 'https://example.gov/rent', lat: '41.8790', lng: '-87.6305' }, ['Buildings']),
+    ],
+    programs: [
+      s('Learn to swim (ages 5–8)', 'Small groups with certified instructors at the municipal pool.', { start: day(now, 7), end: day(now, 49), schedule: 'Saturdays 9–10 a.m.', location: 'Municipal Pool', ages: '5–8', fee: '$45 residents', capacity: '12', form: '1' }, ['Aquatics']),
+      s('Senior fitness', 'Gentle strength and balance class.', { start: day(now, -30), end: day(now, 60), schedule: 'Tuesdays and Thursdays 10 a.m.', location: 'Community Center', ages: '60+', fee: 'Free' }, ['Fitness']),
+      s('Summer art camp', 'Finished last summer.', { start: day(now, -200), end: day(now, -150), location: 'Library' }, ['Camps']),
+    ],
+    boards: [
+      s('Planning Commission', 'Reviews zoning changes, site plans and the comprehensive plan.', { members: 'Alex Kim, Chair, term ends 2028\nPriya Shah, term ends 2027', schedule: 'Second Tuesday, 5 p.m.', seats: '7', vacancies: '1', form: '1', staff_contact: 'planning@example.gov', authority: 'City Code 2-140' }),
+      s('Parks and Recreation Board', 'Advises the council on parks, trails and programs.', { schedule: 'First Monday, 6 p.m.', seats: '5', vacancies: '0' }),
+    ],
+    give: [
+      s('New playground at Oak Park', 'Help us build an all-ages, accessible playground.', { goal: '50000', raised: '31500', donate_url: 'https://example.org/donate', ends: day(now, 60), tax_note: 'Gifts are tax deductible as allowed by law.' }),
+    ],
+    history: [
+      s('Riverton is founded', 'Settlers build a mill by the river.', { year: '1852' }),
+      s('The railroad arrives', 'The depot opens and the town grows quickly.', { year: '1871', date_label: 'Spring 1871' }),
+      s('City charter adopted', 'Riverton becomes a city with a mayor and council.', { year: '1903' }),
+    ],
+    slides: [
+      s('Winter farmers market', 'Saturdays at the Civic Center Hall.', { link: '/events', link_text: 'See events', weight: '1' }),
+      s('Pay your utility bill online', 'No fee for bank transfer.', { link: '/services', link_text: 'Pay now', weight: '2' }),
+    ],
     alerts: [
       s('Water main repair on Oak Street: expect low pressure until 6 p.m.', '', { severity: 'warning', expires: at(now, 1, 23) }),
     ],
@@ -153,5 +178,39 @@ export class DemoSource implements Source {
 
   async subscribe(email: string): Promise<{ ok: boolean; errors: Record<string, string> }> {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? { ok: true, errors: {} } : { ok: false, errors: { email: 'email' } };
+  }
+
+  async form(id: string): Promise<FormDef | null> {
+    if (id !== '1') return null;
+    return {
+      id: '1',
+      title: 'Request or register',
+      intro: 'We reply within two working days.',
+      full: false,
+      fields: [
+        { type: 'text', label: 'Your name', name: 'your_name', required: true, options: [] },
+        { type: 'email', label: 'Email', name: 'email', required: true, options: [] },
+        { type: 'date', label: 'Date', name: 'date', required: false, options: [] },
+        { type: 'textarea', label: 'Message', name: 'message', required: false, options: [] },
+      ],
+    };
+  }
+
+  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+    const def = await this.form(id);
+    if (!def) return { ok: false, errors: { form: 'not_found' } };
+    const errors: Record<string, string> = {};
+    for (const f of def.fields) {
+      const v = (values[f.name] ?? '').trim();
+      if (f.required && !v) errors[f.name] = `Enter ${f.label.toLowerCase()}`;
+      else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[f.name] = 'Enter a valid email address';
+    }
+    return Object.keys(errors).length ? { ok: false, errors } : { ok: true, errors: {}, message: 'Thank you. We have received your form.' };
+  }
+
+  async redirect(path: string): Promise<Redirect | null> {
+    const old: Record<string, string> = { '/departments/parks.aspx': '/departments/parks-recreation', '/index.php/news': '/news' };
+    const target = old[path.toLowerCase().replace(/\/+$/, '')];
+    return target ? { target, code: 301 } : null;
   }
 }

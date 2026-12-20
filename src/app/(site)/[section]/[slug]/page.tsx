@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DetailExtras } from '@/components/DetailExtras';
 import { FieldList } from '@/components/FieldList';
 import { itemDate } from '@/components/ItemCard';
 import { JsonLd, jsonLd } from '@/components/JsonLd';
 import { siteConfig } from '@/lib/config';
 import { t } from '@/lib/i18n';
 import { i18n, localSource } from '@/lib/lang';
+import { followRedirect } from '@/lib/moved';
 import { absUrl, pageMeta } from '@/lib/seo';
 
 export const revalidate = 300;
@@ -30,7 +32,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DetailPage({ params }: Props) {
   const found = await load(params);
-  if (!found) notFound();
+  if (!found) {
+    const { section, slug } = await params;
+    await followRedirect(`/${section}/${slug}`);
+    notFound();
+  }
   const { section, item } = found;
   const { lang, lp } = await i18n();
   const date = itemDate(item, section, lang);
@@ -51,6 +57,7 @@ export default async function DetailPage({ params }: Props) {
           {/* Body HTML comes from the site's own CMS editors. */}
           <div className="body-html" dangerouslySetInnerHTML={{ __html: item.bodyHtml || `<p>${item.summary.replace(/</g, '&lt;')}</p>` }} />
           {item.terms.length > 0 && <ul className="tags" aria-label={t(lang, 'topics')}>{item.terms.map((t) => <li key={t}>{t}</li>)}</ul>}
+          <DetailExtras item={item} section={section} url={url} lang={lang} />
         </div>
         <FieldList item={item} section={section} />
       </div>

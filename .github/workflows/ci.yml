@@ -26,7 +26,7 @@ jobs:
         run: |
           npx next start -p 3000 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/ > /dev/null && break; sleep 1; done
-          for p in / /events /services /projects /testimonials /pricing /pricing/standard /projects/riverton-gov-redesign /designs /preview/civic-clear /preview/destination /preview/institutional /preview/business-hub "/search?q=permit" /es /es/events /es/meetings /es/pricing "/es/search?q=permit"; do
+          for p in / /events /services /projects /testimonials /pricing /pricing/standard /projects/riverton-gov-redesign /designs /preview/civic-clear /preview/destination /preview/institutional /preview/business-hub "/search?q=permit" /es /es/events /es/meetings /es/pricing "/es/search?q=permit" /facilities /facilities/riverfront-park-pavilion /programs /boards/planning-commission /give /history /es/facilities /events/feed.xml /events/winter-farmers-market/event.ics; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$p")
             echo "$code $p"; test "$code" = 200
           done
@@ -36,3 +36,5 @@ jobs:
           curl -s http://localhost:3000/es | grep -q 'Reciba noticias por correo'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/en/events)" = 308
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/no-such-page)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/Departments/Parks.aspx)" = 308
+          curl -s http://localhost:3000/facilities/riverfront-park-pavilion | grep -q 'name="your_name"'

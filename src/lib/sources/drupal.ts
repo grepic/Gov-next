@@ -1,13 +1,19 @@
 import { plainText } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
-import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, type FetchFn, type SourceOptions } from './common';
+import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, toFormDef, toRedirect, type FetchFn, type SourceOptions } from './common';
+
+interface Ref {
+  type: string;
+  id: string;
+  meta?: { drupal_internal__target_id?: number; alt?: string };
+}
 
 interface JsonApiResource {
   type: string;
   id: string;
   attributes: Record<string, unknown>;
-  relationships?: Record<string, { data: { type: string; id: string } | Array<{ type: string; id: string }> | null }>;
+  relationships?: Record<string, { data: Ref | Ref[] | null }>;
 }
 
 interface JsonApiDocument {
@@ -72,10 +78,23 @@ export class DrupalSource implements Source {
     const included = new Map(includedList.map((r) => [`${r.type}:${r.id}`, r]));
     const a = res.attributes;
     const fields: Record<string, string> = {};
-    for (const key of Object.keys(section.fields)) {
+    for (const [key, def] of Object.entries(section.fields)) {
       const name = drupalField(section.type, key);
+      if (def.type === 'post') {
+        // A reference to another node, e.g. the form shown on a facility: keep its node id.
+        const data = res.relationships?.[name]?.data;
+        const ref = Array.isArray(data) ? data[0] : data;
+        const nid = ref?.meta?.drupal_internal__target_id;
+        if (nid) fields[key] = String(nid);
+        continue;
+      }
       const v = this.value(a[name], included, res.relationships, name);
       if (v !== '') fields[key] = v;
+      if (def.type === 'image') {
+        const data = res.relationships?.[name]?.data;
+        const ref = Array.isArray(data) ? data[0] : data;
+        if (ref?.meta?.alt) fields.alt = ref.meta.alt;
+      }
     }
     const terms: string[] = [];
     for (const vid of section.vocabularies) {
@@ -102,7 +121,7 @@ export class DrupalSource implements Source {
   private url(section: Section, query: Record<string, string>): string {
     const include = [
       ...section.vocabularies.map(drupalVocabField),
-      ...Object.entries(section.fields).filter(([, f]) => f.type === 'attachment').map(([k]) => drupalField(section.type, k)),
+      ...Object.entries(section.fields).filter(([, f]) => f.type === 'attachment' || f.type === 'image').map(([k]) => drupalField(section.type, k)),
     ];
     const qs = new URLSearchParams({ 'filter[status]': '1', ...query });
     if (include.length) qs.set('include', include.join(','));
@@ -135,5 +154,19 @@ export class DrupalSource implements Source {
 
   async subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }> {
     return postJson(this.fetchFn, `${this.base}/api/gov/subscribe?_format=json`, { email, lists, consent: '1' });
+  }
+
+  async form(id: string): Promise<FormDef | null> {
+    if (!/^\d+$/.test(id)) return null;
+    return toFormDef(await getJson(this.fetchFn, `${this.read}/api/gov/forms/${id}`, 60));
+  }
+
+  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+    if (!/^\d+$/.test(id)) return { ok: false, errors: { form: 'not_found' } };
+    return sendForm(this.fetchFn, `${this.base}/api/gov/forms/${id}`, values);
+  }
+
+  async redirect(path: string): Promise<Redirect | null> {
+    return toRedirect(await getJson(this.fetchFn, `${this.base}/api/gov/redirect?${new URLSearchParams({ path })}`, this.revalidate));
   }
 }

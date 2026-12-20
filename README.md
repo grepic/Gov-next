@@ -48,6 +48,27 @@ demo content is English only.
 Email updates: a sign-up form in the footer (`GOV_NEWSLETTER=1`, on by default
 for the demo) with a consent box; the CMS sends the confirmation email.
 
+City features from closed RFPs, each switched on in the CMS (and listed in
+`GOV_SECTIONS` if you choose sections):
+
+| Section | CMS module | On the page |
+|---|---|---|
+| `/facilities` | gov-facilities / gov_facilities | Capacity, amenities, rates, hours, map (OpenStreetMap), booking form |
+| `/programs` | gov-programs / gov_programs | Listed until the end date, registration form with a limit, "Add to my calendar" |
+| `/boards` | gov-boards / gov_boards | Members, open seats, apply form, the board's recent meetings |
+| `/give` | gov-donations / gov_donations | Progress bar and Donate link to an outside page (no payments here) |
+| `/history` | gov-timeline / gov_timeline | Timeline ordered by year |
+| Home slides | gov-slides / gov_slides | Accessible slides; `GOV_SLIDES=0` hides them, `GOV_SLIDES_AUTOPLAY=1` adds autoplay with Pause |
+
+Also on every site:
+
+- Forms from the CMS on facility, program and board pages (`/wp-json/gov/v1/forms/{id}`, `/api/gov/forms/{id}`): the CMS validates, routes to the right department and stores them. Works without JavaScript.
+- Share links (email, Facebook, X, LinkedIn, Nextdoor) on every page, no social scripts. Social profiles in the footer with `GOV_SOCIAL`.
+- RSS for every section at `/<section>/feed.xml`, calendar file at `/<section>/<item>/event.ics` for events, meetings and programs.
+- Old addresses from the previous website: before a 404 the site asks the CMS redirect list (gov-redirects / gov_redirects) and sends the visitor on.
+- `GOV_TRANSLATE=es,vi,zh-CN` adds a Translate button; Google Translate loads only when pressed.
+- `GOV_GA_ID=G-…` adds GA4 behind a consent banner; nothing loads before Accept, advertising storage stays off.
+
 ## Run
 
 ```bash
@@ -63,6 +84,8 @@ checks that every page answers.
 ---
 
 ## Česky
+
+Nové sekce z uzavřených zakázek měst: zařízení a pronájmy (`/facilities`), kurzy a programy (`/programs`), komise (`/boards`), dary (`/give`), historie (`/history`) a slidy na úvodní stránce. Dále formuláře z CMS, sdílení, RSS, kalendář .ics, přesměrování starých adres, tlačítko Translate a GA4 se souhlasem.
 
 Vícejazyčnost: `GOV_LANGUAGES=en,es` přidá španělštinu na adresách `/es/…` s přepínačem jazyků; obsah se bere přeložený z WordPressu nebo Drupalu.
 

@@ -32,6 +32,16 @@ export interface SiteConfig {
   sections: Section[];
   /** Email updates sign-up in the footer (gov_newsletter / gov-newsletter in the CMS). */
   newsletter: boolean;
+  /** Home page slides (gov_slides / gov-slides). */
+  slides: boolean;
+  /** Slides move on their own, with a Pause button; off for visitors who ask for reduced motion. */
+  slidesAutoplay: boolean;
+  /** Social media profile links for the footer (https only). */
+  social: string;
+  /** Language codes for the "Translate" button (Google Translate loads only when pressed). */
+  translate: string;
+  /** GA4 measurement ID; loaded only after the visitor accepts analytics cookies. */
+  gaId: string;
 }
 
 export function siteConfig(env: Record<string, string | undefined> = process.env): SiteConfig {
@@ -46,5 +56,10 @@ export function siteConfig(env: Record<string, string | undefined> = process.env
     revalidate: Number(env.GOV_REVALIDATE) > 0 ? Number(env.GOV_REVALIDATE) : 300,
     sections: wanted.length ? SECTIONS.filter((s) => wanted.includes(s.path)) : SECTIONS,
     newsletter: env.GOV_NEWSLETTER ? env.GOV_NEWSLETTER === '1' : source === 'demo',
+    slides: env.GOV_SLIDES ? env.GOV_SLIDES === '1' : true,
+    slidesAutoplay: env.GOV_SLIDES_AUTOPLAY === '1',
+    social: env.GOV_SOCIAL ?? (source === 'demo' ? 'https://www.facebook.com/,https://www.instagram.com/,https://nextdoor.com/' : ''),
+    translate: (env.GOV_TRANSLATE ?? '').replace(/[^A-Za-z,-]/g, ''),
+    gaId: /^G-[A-Z0-9]{4,16}$/.test(env.GOV_GA_ID ?? '') ? String(env.GOV_GA_ID) : '',
   };
 }

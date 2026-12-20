@@ -23,6 +23,18 @@ export function jsonLd(item: Item, section: Section, url: string): Record<string
       ? 'https://schema.org/MixedEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode';
   }
+  if (section.schema === 'EducationEvent') {
+    if (item.fields.start) data.startDate = item.fields.start;
+    if (item.fields.end) data.endDate = item.fields.end;
+    if (item.fields.location) data.location = { '@type': 'Place', name: item.fields.location };
+    if (item.fields.fee) data.offers = { '@type': 'Offer', description: item.fields.fee };
+  }
+  if (section.schema === 'CivicStructure') {
+    if (item.fields.address) data.address = item.fields.address;
+    if (item.fields.phone) data.telephone = item.fields.phone;
+    if (item.fields.lat && item.fields.lng) data.geo = { '@type': 'GeoCoordinates', latitude: Number(item.fields.lat), longitude: Number(item.fields.lng) };
+    if (item.fields.hours) data.openingHours = item.fields.hours;
+  }
   if (section.schema === 'Question') {
     data.acceptedAnswer = { '@type': 'Answer', text: item.summary };
   }

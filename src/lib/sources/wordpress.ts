@@ -1,7 +1,7 @@
 import { plainText, lastSegment } from '../html';
 import { ALERT_SECTION, sectionByType } from '../sections';
-import type { Alert, Item, ListOptions, SearchHit, Section, Source } from '../types';
-import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, type FetchFn, type SourceOptions } from './common';
+import type { Alert, FormDef, FormResult, Item, ListOptions, Redirect, SearchHit, Section, Source } from '../types';
+import { activeAlerts, arrange, flagValue, getJson, otherLang, postJson, sendForm, toFormDef, toRedirect, type FetchFn, type SourceOptions } from './common';
 
 interface WpPost {
   id: number;
@@ -11,7 +11,7 @@ interface WpPost {
   excerpt?: { rendered?: string };
   content?: { rendered?: string };
   meta?: Record<string, unknown>;
-  _embedded?: { 'wp:term'?: Array<Array<{ name?: string; taxonomy?: string }>> };
+  _embedded?: { 'wp:term'?: Array<Array<{ name?: string; taxonomy?: string }>>; 'wp:featuredmedia'?: Array<{ source_url?: string; alt_text?: string }> };
 }
 
 interface WpSearch {
@@ -41,7 +41,12 @@ export class WordPressSource implements Source {
     const fields: Record<string, string> = {};
     for (const [key, def] of Object.entries(section.fields)) {
       const v = post.meta?.[`gov_${key}`];
-      if (def.type === 'checkbox') {
+      if (def.type === 'image') {
+        // Slides and other image fields use the post's featured image.
+        const media = post._embedded?.['wp:featuredmedia']?.[0];
+        if (media?.source_url) fields[key] = media.source_url;
+        if (media?.alt_text && !post.meta?.gov_alt) fields.alt = media.alt_text;
+      } else if (def.type === 'checkbox') {
         if (flagValue(v)) fields[key] = '1';
       } else if (v !== undefined && v !== null && v !== '') {
         fields[key] = String(v);
@@ -64,19 +69,23 @@ export class WordPressSource implements Source {
     };
   }
 
-  private url(type: string, query: Record<string, string>): string {
-    const qs = new URLSearchParams({ _embed: 'wp:term', ...query });
+  private url(type: string, query: Record<string, string>, media = false): string {
+    const qs = new URLSearchParams({ _embed: media ? 'wp:term,wp:featuredmedia' : 'wp:term', ...query });
     if (this.lang) qs.set('lang', this.lang);
     return `${this.base}/wp-json/wp/v2/${type}?${qs}`;
   }
 
+  private hasImage(section: Section): boolean {
+    return Object.values(section.fields).some((f) => f.type === 'image');
+  }
+
   async list(section: Section, options: ListOptions = {}): Promise<Item[]> {
-    const posts = await getJson<WpPost[]>(this.fetchFn, this.url(section.type, { per_page: '100' }), this.revalidate);
+    const posts = await getJson<WpPost[]>(this.fetchFn, this.url(section.type, { per_page: '100' }, this.hasImage(section)), this.revalidate);
     return arrange((posts ?? []).map((p) => this.normalize(p, section)), section, options, this.timeZone);
   }
 
   async get(section: Section, slug: string): Promise<Item | null> {
-    const posts = await getJson<WpPost[]>(this.fetchFn, this.url(section.type, { slug }), this.revalidate);
+    const posts = await getJson<WpPost[]>(this.fetchFn, this.url(section.type, { slug }, this.hasImage(section)), this.revalidate);
     return posts?.[0] ? this.normalize(posts[0], section) : null;
   }
 
@@ -104,5 +113,19 @@ export class WordPressSource implements Source {
 
   async subscribe(email: string, lists: string[]): Promise<{ ok: boolean; errors: Record<string, string> }> {
     return postJson(this.fetchFn, `${this.base}/wp-json/gov/v1/subscribe`, { email, lists, consent: '1' });
+  }
+
+  async form(id: string): Promise<FormDef | null> {
+    if (!/^\d+$/.test(id)) return null;
+    return toFormDef(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/forms/${id}`, 60));
+  }
+
+  async submitForm(id: string, values: Record<string, string>): Promise<FormResult> {
+    if (!/^\d+$/.test(id)) return { ok: false, errors: { form: 'not_found' } };
+    return sendForm(this.fetchFn, `${this.base}/wp-json/gov/v1/forms/${id}`, values);
+  }
+
+  async redirect(path: string): Promise<Redirect | null> {
+    return toRedirect(await getJson(this.fetchFn, `${this.base}/wp-json/gov/v1/redirect?${new URLSearchParams({ path })}`, this.revalidate));
   }
 }

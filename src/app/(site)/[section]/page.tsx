@@ -5,7 +5,8 @@ import { ItemCard } from '@/components/ItemCard';
 import { siteConfig } from '@/lib/config';
 import { t } from '@/lib/i18n';
 import { currentLang, i18n, localSource } from '@/lib/lang';
-import { pageMeta } from '@/lib/seo';
+import { followRedirect } from '@/lib/moved';
+import { pageMeta, siteUrl } from '@/lib/seo';
 
 export const revalidate = 300;
 
@@ -18,12 +19,18 @@ function find(path: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const section = find((await params).section);
   const lang = await currentLang();
-  return section ? pageMeta(`/${section.path}`, t(lang, `section.${section.path}`), t(lang, `intro.${section.path}`)) : {};
+  if (!section) return {};
+  const meta = await pageMeta(`/${section.path}`, t(lang, `section.${section.path}`), t(lang, `intro.${section.path}`));
+  meta.alternates = { ...meta.alternates, types: { 'application/rss+xml': `${siteUrl()}/${section.path}/feed.xml` } };
+  return meta;
 }
 
 export default async function SectionPage({ params, searchParams }: Props) {
   const section = find((await params).section);
-  if (!section) notFound();
+  if (!section) {
+    await followRedirect(`/${(await params).section}`);
+    notFound();
+  }
   const { topic, past } = await searchParams;
   const { lang, lp } = await i18n();
   const showPast = past === '1' && !!section.upcoming;
@@ -48,13 +55,24 @@ export default async function SectionPage({ params, searchParams }: Props) {
           </nav>
         )}
       </header>
-      {items.length ? (
+      {section.path === 'history' && items.length ? (
+        <ol className="gov-timeline" style={{ paddingBottom: '3rem' }}>
+          {items.map((i) => (
+            <li key={i.id}>
+              <p className="gov-timeline-date">{i.fields.date_label || i.fields.year}</p>
+              <h2><Link href={lp(`/${section.path}/${encodeURIComponent(i.slug)}`)}>{i.title}</Link></h2>
+              {i.summary && <p>{i.summary}</p>}
+            </li>
+          ))}
+        </ol>
+      ) : items.length ? (
         <div className="grid" style={{ paddingBottom: '3rem' }}>
           {items.map((i) => <ItemCard key={i.id} item={i} section={section} />)}
         </div>
       ) : (
         <p style={{ paddingBottom: '3rem' }}>{t(lang, 'nothingYet')}</p>
       )}
+      <p><a href={`/${section.path}/feed.xml`}>{t(lang, 'rss')}</a></p>
       {section.upcoming && (
         <p style={{ paddingBottom: '3rem' }}>
           {showPast ? <Link href={lp(`/${section.path}`)}>{t(lang, 'showUpcoming')}</Link> : <Link href={lp(`/${section.path}?past=1`)}>{t(lang, 'showPast')}</Link>}

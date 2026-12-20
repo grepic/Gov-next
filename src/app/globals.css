@@ -126,3 +126,37 @@ body { margin: 0; }
 .lang-switch ul { display: flex; gap: .75rem; list-style: none; margin: 0; padding: 0; }
 .lang-switch a, .lang-switch span { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 700; color: inherit; }
 .lang-switch span { text-decoration: underline; text-underline-offset: .25em; }
+
+/* Forms from the CMS */
+.cms-form { display: grid; gap: 1rem; max-width: 40rem; }
+.cms-form label, .cms-form legend { display: block; font-weight: 600; }
+.cms-form input:not([type=checkbox]):not([type=radio]), .cms-form select, .cms-form textarea { width: 100%; font: inherit; padding: .6rem .75rem; min-height: 44px; border: 1px solid currentColor; border-radius: 4px; }
+.cms-form fieldset { border: 0; padding: 0; margin: 0; }
+.cms-form .choice { font-weight: 400; display: flex; gap: .5rem; align-items: center; min-height: 44px; }
+.cms-form .req { font-weight: 400; }
+.notice { padding: 1rem; border-left: 4px solid currentColor; }
+
+/* Giving, map, share, social, translate */
+.gov-progress progress { width: 100%; height: 1rem; }
+.map { margin: 1.5rem 0; }
+.gov-share { margin-top: 2rem; border-top: 1px solid rgba(0,0,0,.15); padding-top: 1rem; }
+.gov-share-title { margin: 0 0 .5rem; font-weight: 600; }
+.gov-share ul, .gov-social ul { display: flex; flex-wrap: wrap; gap: .75rem; list-style: none; padding: 0; margin: 0; }
+.gov-share a, .gov-social a { display: inline-block; min-height: 44px; line-height: 44px; }
+.gov-translate-button, .gov-slides button { font: inherit; min-height: 44px; padding: .5rem 1rem; cursor: pointer; }
+
+/* Slides */
+.gov-slides { padding: 2rem 0; }
+.gov-slides ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.gov-slide img { width: 100%; height: auto; max-height: 420px; object-fit: cover; }
+.gov-slides:not(.is-enhanced) .gov-slides-controls { display: none; }
+.gov-slides-controls { display: flex; gap: .5rem; margin-top: 1rem; }
+
+/* Timeline */
+.gov-timeline { list-style: none; padding: 0 0 0 1rem; border-left: 3px solid rgba(0,0,0,.15); }
+.gov-timeline li { padding: 0 0 1.5rem 1.25rem; }
+.gov-timeline-date { margin: 0; opacity: .75; }
+
+/* Analytics consent */
+.consent-banner { position: fixed; inset: auto 1rem 1rem 1rem; max-width: 40rem; margin: 0 auto; background: #fff; color: #111; padding: 1rem; border: 2px solid #111; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; z-index: 50; }
+.consent-banner p { margin: 0; flex: 1 1 100%; }
