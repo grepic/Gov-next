@@ -312,6 +312,20 @@ const T = {
   'field.website': ['Website', 'Sitio web'],
   'field.year': ['Year', 'Año'],
   'field.zoning': ['Zoning', 'Zonificación'],
+  'k.official': ['Official website of {x}', 'Sitio web oficial de {x}'],
+  'k.help': ['How can we help you today?', '¿Cómo podemos ayudarle hoy?'],
+  'k.popular': ['Popular:', 'Populares:'],
+  'k.viewAll': ['View all', 'Ver todo'],
+  'k.latest': ['Latest news', 'Últimas noticias'],
+  'k.upcoming': ['Upcoming events', 'Próximos eventos'],
+  'k.explore': ['Explore', 'Explorar'],
+  'k.government': ['Government', 'Gobierno'],
+  'k.connect': ['Stay connected', 'Manténgase informado'],
+  'k.involved': ['Get involved', 'Participe'],
+  'k.involvedText': ['Volunteer, join a board, comment on a plan or come to a meeting. Your city works better with you.', 'Sea voluntario, únase a una junta, comente un plan o venga a una reunión. Su ciudad funciona mejor con usted.'],
+  'k.departmentsText': ['Find the office you need, with contacts and opening hours.', 'Encuentre la oficina que necesita, con contactos y horarios.'],
+  'k.rights': ['All rights reserved.', 'Todos los derechos reservados.'],
+  'k.visit': ['Plan your visit', 'Planifique su visita'],
 } satisfies Record<string, Entry>;
 
 /** An interface text in a language; {x} is replaced by the value. */

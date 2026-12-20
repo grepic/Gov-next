@@ -3,10 +3,9 @@ import { localPath, t, type Lang } from '@/lib/i18n';
 import { currentLang, localSource } from '@/lib/lang';
 import type { Theme } from '@/lib/config';
 import type { Item, Section } from '@/lib/types';
-import { ItemCard, ItemList } from './ItemCard';
-import { QuickLinks, Stats } from './QuickLinks';
+import { Block, Column, Hero, Split, Tasks } from './Blocks';
+import { Stats } from './QuickLinks';
 import { STAT_SECTION } from '@/lib/sections';
-import { SearchForm } from './SearchForm';
 
 interface HomeProps {
   theme: Theme;
@@ -29,37 +28,6 @@ async function load(sections: Section[], wanted: Record<string, number>): Promis
   return out;
 }
 
-function Block({ title, data, variant = 'grid', lang }: { title?: string; data?: { section: Section; items: Item[] }; variant?: 'grid' | 'list'; lang: Lang }) {
-  if (!data || !data.items.length) return null;
-  const { section, items } = data;
-  return (
-    <section className="block" aria-labelledby={`h-${section.path}`}>
-      <div className="wrap">
-        <div className="block-head">
-          <h2 id={`h-${section.path}`}>{title ?? t(lang, `section.${section.path}`)}</h2>
-          <Link href={localPath(lang, `/${section.path}`)}>{t(lang, 'allOf', t(lang, `section.${section.path}`).toLowerCase())}</Link>
-        </div>
-        {variant === 'grid'
-          ? <div className="grid">{items.map((i) => <ItemCard key={i.id} item={i} section={section} />)}</div>
-          : <ItemList items={items} section={section} />}
-      </div>
-    </section>
-  );
-}
-
-function Column({ data, lang }: { data?: { section: Section; items: Item[] }; lang: Lang }) {
-  if (!data || !data.items.length) return null;
-  return (
-    <div>
-      <div className="block-head">
-        <h2>{t(lang, `section.${data.section.path}`)}</h2>
-        <Link href={localPath(lang, `/${data.section.path}`)}>{t(lang, 'all')}</Link>
-      </div>
-      <ItemList items={data.items} section={data.section} />
-    </div>
-  );
-}
-
 /** Figures for the "By the numbers" band, if the CMS has any. */
 async function figures() {
   const source = await localSource();
@@ -72,56 +40,44 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
   const lang = await currentLang();
   const stats = await figures();
   const town = name.replace(/^(City|Town|Village|County) of /i, '');
+  const links = await (await localSource()).quickLinks().catch(() => []);
+  const popular = links.slice(0, 4);
+  const lp = (p: string) => localPath(lang, p);
+
   if (theme === 'destination') {
     const d = await load(sections, { events: 6, places: 6, news: 3 });
     return (
       <>
-        <section className="hero">
-          <div className="wrap">
-            <h1>{t(lang, 'discover', town)}</h1>
-            <p>{tagline}</p>
-            <SearchForm id="q-hero" label={t(lang, 'searchThingsToDo')} lang={lang} />
-          </div>
-        </section>
+        <Hero layout="full" eyebrow={name} title={t(lang, 'discover', town)} lead={tagline} lang={lang} search={t(lang, 'searchThingsToDo')} />
         <Block title={t(lang, 'comingUp')} data={d.events} lang={lang} />
-        <Block title={t(lang, 'thingsToDo')} data={d.places} lang={lang} />
-        <Block title={t(lang, 'stories')} data={d.news} lang={lang} />
+        <Block title={t(lang, 'thingsToDo')} data={d.places} alt lang={lang} />
+        <Block title={t(lang, 'stories')} data={d.news} variant="feature" lang={lang} />
+        <Tasks links={links} lang={lang} />
+        <div style={{ height: '4rem' }} />
       </>
     );
   }
 
   if (theme === 'institutional') {
     const d = await load(sections, { news: 5, events: 4, meetings: 4, documents: 4, 'capital-projects': 3, 'get-involved': 3, media: 3 });
-    const [lead, ...rest] = d.news?.items ?? [];
+    const [lead] = d.news?.items ?? [];
     return (
       <>
-        <section className="hero">
-          <div className="wrap two-col">
-            <div>
-              <p className="meta">{name}</p>
-              {lead ? (
-                <>
-                  <h1><Link href={localPath(lang, `/news/${lead.slug}`)} style={{ color: 'inherit', textDecoration: 'none' }}>{lead.title}</Link></h1>
-                  <p>{lead.summary}</p>
-                </>
-              ) : (
-                <><h1>{name}</h1><p>{tagline}</p></>
-              )}
-            </div>
-            <div style={{ alignSelf: 'end' }}><SearchForm id="q-hero" lang={lang} /></div>
-          </div>
-        </section>
-        <section className="block">
-          <div className="wrap two-col">
-            {d.news && rest.length > 0 && <Column data={{ section: d.news.section, items: rest }} lang={lang} />}
-            <Column data={d.events} lang={lang} />
+        <Hero layout="split" eyebrow={name} lang={lang} popular={popular}
+          title={lead ? <Link href={lp(`/news/${lead.slug}`)} style={{ color: 'inherit', textDecoration: 'none' }}>{lead.title}</Link> : name}
+          lead={lead ? lead.summary : tagline} />
+        <Tasks links={links} lang={lang} />
+        <section className="k-section">
+          <div className="k-wrap k-columns">
             <Column data={d.meetings} lang={lang} />
             <Column data={d.documents} lang={lang} />
           </div>
         </section>
+        <Block title={t(lang, 'k.latest')} data={d.news && { ...d.news, items: d.news.items.slice(1) }} alt lang={lang} />
+        <Block title={t(lang, 'k.upcoming')} data={d.events} lang={lang} />
         <Stats items={stats} lang={lang} />
         <Block data={d['get-involved']} lang={lang} />
-        <Block data={d['capital-projects']} lang={lang} />
+        <Block data={d['capital-projects']} alt lang={lang} />
         <Block data={d.media} lang={lang} />
       </>
     );
@@ -131,63 +87,41 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
     const d = await load(sections, { sites: 6, news: 4, events: 3, projects: 3, testimonials: 3, pricing: 3 });
     return (
       <>
-        <section className="hero">
-          <div className="wrap">
-            <h1>{t(lang, 'grow', town)}</h1>
-            <p>{tagline}</p>
-            <Link className="button" href={localPath(lang, '/sites')}>{t(lang, 'seeSites')}</Link>
-            <div className="stats">
-              <div className="stat"><strong>{d.sites?.items.length ?? 0}</strong>{t(lang, 'statSites')}</div>
-              <div className="stat"><strong>{d.events?.items.length ?? 0}</strong>{t(lang, 'statEvents')}</div>
-              <div className="stat"><strong>{t(lang, 'oneDay')}</strong>{t(lang, 'statContact')}</div>
-            </div>
+        <Hero layout="full" eyebrow={name} title={t(lang, 'grow', town)} lead={tagline} lang={lang} search={false}>
+          <div className="k-actions">
+            <Link className="k-btn" href={lp('/sites')}>{t(lang, 'seeSites')}</Link>
+            {sections.some((s) => s.path === 'news') && <Link className="k-btn k-btn-ghost" href={lp('/news')}>{t(lang, 'businessNews')}</Link>}
           </div>
-        </section>
+        </Hero>
+        <Stats items={[
+          { value: String(d.sites?.items.length ?? 0), label: t(lang, 'statSites') },
+          { value: String(d.events?.items.length ?? 0), label: t(lang, 'statEvents') },
+          { value: t(lang, 'oneDay'), label: t(lang, 'statContact') },
+          ...stats,
+        ].slice(0, 4)} lang={lang} />
         <Block title={t(lang, 'availableSites')} data={d.sites} lang={lang} />
-        <Block title={t(lang, 'businessNews')} data={d.news} variant="list" lang={lang} />
+        <Block title={t(lang, 'businessNews')} data={d.news} variant="feature" alt lang={lang} />
         <Block data={d.events} lang={lang} />
-        <Block title={t(lang, 'ourWork')} data={d.projects} lang={lang} />
+        <Block title={t(lang, 'ourWork')} data={d.projects} alt lang={lang} />
         <Block title={t(lang, 'clientsSay')} data={d.testimonials} lang={lang} />
-        <Block data={d.pricing} lang={lang} />
+        <Block data={d.pricing} alt lang={lang} />
       </>
     );
   }
 
   // civic-clear: task first.
-  const d = await load(sections, { services: 8, news: 4, events: 4, departments: 6 });
-  const links = await (await localSource()).quickLinks().catch(() => []);
+  const d = await load(sections, { services: 8, news: 4, events: 3, departments: 3 });
   return (
     <>
-      <section className="hero">
-        <div className="wrap">
-          <h1>{name}</h1>
-          <p>{tagline}</p>
-          <SearchForm id="q-hero" lang={lang} />
-        </div>
-      </section>
-      {links.length > 0 && (
-        <section className="block">
-          <div className="wrap"><QuickLinks links={links} lang={lang} /></div>
-        </section>
-      )}
-      {!links.length && d.services && d.services.items.length > 0 && (
-        <section className="block" aria-labelledby="h-tasks">
-          <div className="wrap">
-            <h2 id="h-tasks">{t(lang, 'howDoI')}</h2>
-            <ul className="task-grid">
-              {d.services.items.map((s) => <li key={s.id}><Link href={localPath(lang, `/services/${s.slug}`)}>{s.title}</Link></li>)}
-            </ul>
-          </div>
-        </section>
-      )}
+      <Hero layout="split" eyebrow={name} title={t(lang, 'k.help')} lead={tagline} lang={lang} popular={popular} />
+      <Tasks links={links} services={d.services} lang={lang} />
+      <Block title={t(lang, 'k.latest')} data={d.news} variant="feature" lang={lang} />
+      <Block title={t(lang, 'k.upcoming')} data={d.events} alt lang={lang} />
       <Stats items={stats} lang={lang} />
-      <section className="block">
-        <div className="wrap two-col">
-          <Column data={d.news} lang={lang} />
-          <Column data={d.events} lang={lang} />
-        </div>
-      </section>
-      <Block data={d.departments} lang={lang} />
+      <Block data={d.departments} intro={t(lang, 'k.departmentsText')} lang={lang} />
+      {sections.some((s) => s.path === 'get-involved') && (
+        <Split title={t(lang, 'k.involved')} text={t(lang, 'k.involvedText')} href={lp('/get-involved')} label={t(lang, 'k.involved')} />
+      )}
     </>
   );
 }
