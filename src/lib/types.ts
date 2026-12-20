@@ -151,4 +151,6 @@ export interface Source {
   page(slug: string): Promise<Item | null>;
   /** Where an old address (from the previous website) moved to. */
   redirect(path: string): Promise<Redirect | null>;
+  /** Trash day, district, polling place… for a street address (zones from the address lookup feature). */
+  lookup(address: string): Promise<import('./lookup').LookupResult[]>;
 }

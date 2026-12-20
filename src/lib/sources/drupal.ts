@@ -1,3 +1,4 @@
+import { toLookup, type LookupResult } from '../lookup';
 import { plainText } from '../html';
 import { ALERT_SECTION, PAGE_SECTION, sectionByType } from '../sections';
 import type { Alert, Busy, FormDef, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, SearchHit, Section, Source } from '../types';
@@ -185,6 +186,11 @@ export class DrupalSource implements Source {
 
   async quickLinks(): Promise<QuickLink[]> {
     return toQuickLinks(await getJson(this.fetchFn, `${this.read}/api/gov/quick-links`, this.revalidate));
+  }
+
+  async lookup(address: string): Promise<LookupResult[]> {
+    if (!address.trim()) return [];
+    return toLookup(await getJson(this.fetchFn, `${this.read}/api/gov/lookup?${new URLSearchParams({ address: address.slice(0, 120) })}`, 300));
   }
 
   async redirect(path: string): Promise<Redirect | null> {

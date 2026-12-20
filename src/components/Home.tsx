@@ -64,7 +64,7 @@ function Column({ data, lang }: { data?: { section: Section; items: Item[] }; la
 async function figures() {
   const source = await localSource();
   const items = await source.list(STAT_SECTION, { limit: 6 }).catch(() => []);
-  return items.filter((i) => i.fields.value).map((i) => ({ value: i.fields.value, label: i.title, link: i.fields.link }));
+  return items.filter((i) => i.fields.value).map((i) => ({ value: i.fields.value, label: i.title, link: i.fields.link, target: i.fields.target, trend: i.fields.trend }));
 }
 
 /** The home page; each design orders and shapes the blocks differently. */
@@ -91,7 +91,7 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
   }
 
   if (theme === 'institutional') {
-    const d = await load(sections, { news: 5, events: 4, meetings: 4, documents: 4, degrees: 6, media: 3 });
+    const d = await load(sections, { news: 5, events: 4, meetings: 4, documents: 4, 'capital-projects': 3, 'get-involved': 3, media: 3 });
     const [lead, ...rest] = d.news?.items ?? [];
     return (
       <>
@@ -120,7 +120,8 @@ export async function Home({ theme, name, tagline, sections }: HomeProps) {
           </div>
         </section>
         <Stats items={stats} lang={lang} />
-        <Block data={d.degrees} lang={lang} />
+        <Block data={d['get-involved']} lang={lang} />
+        <Block data={d['capital-projects']} lang={lang} />
         <Block data={d.media} lang={lang} />
       </>
     );

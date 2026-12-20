@@ -44,12 +44,17 @@ export async function DetailExtras({ item, section, url, lang }: { item: Item; s
           {f.monthly_url?.startsWith('https://') && <a className="button secondary" href={f.monthly_url} rel="noopener">{t(lang, 'field.monthly_url')}</a>}
         </p>
       )}
-      {section.path === 'degrees' && (f.apply_url || f.info_url || f.visit_url) && (
-        <p className="actions">
-          {f.apply_url && <a className="button" href={f.apply_url}>{t(lang, 'applyNow')}</a>}
-          {f.info_url && <a className="button secondary" href={f.info_url}>{t(lang, 'requestInfo')}</a>}
-          {f.visit_url && <a className="button secondary" href={f.visit_url}>{t(lang, 'planVisit')}</a>}
-        </p>
+      {section.path === 'capital-projects' && f.percent !== undefined && f.percent !== '' && (
+        <div className="gov-progress">
+          <progress max={100} value={Math.max(0, Math.min(100, Number(f.percent) || 0))} aria-label={t(lang, 'field.percent')}>{f.percent}%</progress>
+          <p>{t(lang, 'percentComplete', Math.max(0, Math.min(100, Number(f.percent) || 0)))}</p>
+        </div>
+      )}
+      {section.path === 'get-involved' && f.survey?.startsWith('https://') && (
+        <p className="actions"><a className="button" href={f.survey} rel="noopener">{t(lang, 'field.survey')}</a></p>
+      )}
+      {section.path === 'volunteer' && f.signup_url?.startsWith('https://') && (
+        <p className="actions"><a className="button" href={f.signup_url} rel="noopener">{t(lang, 'field.signup_url')}</a></p>
       )}
       {section.path === 'media' && f.audio_url?.startsWith('https://') && (
         <figure className="media-audio"><audio controls preload="none" src={f.audio_url} /></figure>

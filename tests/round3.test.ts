@@ -27,18 +27,18 @@ describe('new sections', () => {
   it('match the CMS machine names', () => {
     expect(sectionByPath('media')?.type).toBe('gov_album');
     expect(sectionByPath('businesses')?.type).toBe('gov_business');
-    expect(sectionByPath('degrees')?.type).toBe('gov_degree');
-    expect(sectionByPath('courses')?.type).toBe('gov_course');
-    expect(sectionByPath('centers')?.type).toBe('gov_center');
+    expect(sectionByPath('degrees')).toBeUndefined();
+    expect(sectionByPath('capital-projects')?.type).toBe('gov_capital_project');
+    expect(sectionByPath('get-involved')?.type).toBe('gov_consultation');
+    expect(sectionByPath('road-closures')?.type).toBe('gov_closure');
+    expect(sectionByPath('volunteer')?.type).toBe('gov_opportunity');
     expect(sectionByPath('sponsors')?.type).toBe('gov_sponsor');
     expect(STAT_SECTION.type).toBe('gov_stat');
     expect(PAGE_SECTION.type).toBe('page');
     expect(sectionByPath('events')?.fields.department.type).toBe('post');
   });
 
-  it('sorts courses by number and businesses by name', () => {
-    const courses = arrange([item({ code: 'LAW 7800' }, 'b'), item({ code: 'LAW 5100' }, 'a'), item({ code: 'LAW 500' }, 'c')], sectionByPath('courses')!, {}, 'UTC');
-    expect(courses.map((c) => c.fields.code)).toEqual(['LAW 500', 'LAW 5100', 'LAW 7800']);
+  it('sorts businesses by name', () => {
     const biz = arrange([item({}, 'Zeta'), item({}, 'Alpha')], sectionByPath('businesses')!, {}, 'UTC');
     expect(biz.map((b) => b.title)).toEqual(['Alpha', 'Zeta']);
   });

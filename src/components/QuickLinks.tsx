@@ -26,7 +26,9 @@ export function QuickLinks({ links, lang }: { links: QuickLink[]; lang: Lang }) 
 }
 
 /** "By the numbers" band. */
-export function Stats({ items, lang }: { items: Array<{ value: string; label: string; link?: string }>; lang: Lang }) {
+const TREND: Record<string, string> = { improving: '▲', steady: '▶', declining: '▼' };
+
+export function Stats({ items, lang }: { items: Array<{ value: string; label: string; link?: string; target?: string; trend?: string }>; lang: Lang }) {
   if (!items.length) return null;
   return (
     <section className="stats-band" aria-label={t(lang, 'byNumbers')}>
@@ -35,6 +37,12 @@ export function Stats({ items, lang }: { items: Array<{ value: string; label: st
           {items.map((s) => (
             <li key={s.label}>
               {s.link ? <a href={s.link}><strong>{s.value}</strong> <span>{s.label}</span></a> : <><strong>{s.value}</strong> <span>{s.label}</span></>}
+              {(s.target || TREND[s.trend ?? '']) && (
+                <small className="stat-target">
+                  {TREND[s.trend ?? ''] && <span aria-label={t(lang, `trend.${s.trend}`)} title={t(lang, `trend.${s.trend}`)}>{TREND[s.trend ?? '']} </span>}
+                  {s.target && t(lang, 'target', s.target)}
+                </small>
+              )}
             </li>
           ))}
         </ul>

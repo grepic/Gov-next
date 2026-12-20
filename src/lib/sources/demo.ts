@@ -2,6 +2,7 @@ import { ALERT_SECTION, PAGE_SECTION, SECTIONS } from '../sections';
 import type { DemoContent } from '../demofile';
 import type { Alert, Busy, FormDef, FormFiles, FormResult, Item, ListOptions, QuickLink, Redirect, RequestStatus, SearchHit, Section, Source } from '../types';
 import { activeAlerts, arrange } from './common';
+import { lookup, type LookupResult } from '../lookup';
 
 /** Wall-clock "YYYY-MM-DDTHH:MM" a number of days from now. */
 function at(now: Date, days: number, hour = 18, minute = 0): string {
@@ -133,24 +134,29 @@ function seeds(now: Date): Record<string, Seed[]> {
       s('Riverbend Coffee', 'Coffee roaster and café on the square.', { address: '12 Courthouse Square', phone: '(555) 010-3300', website: 'https://example.com/riverbend', hours: 'Mon–Sat 6 a.m. – 4 p.m.' }, ['Food & drink', 'Locally owned', 'Women-owned']),
       s('Main Street Hardware', 'Tools, paint and garden supplies since 1948.', { address: '41 Main St', phone: '(555) 010-3410' }, ['Shopping', 'Locally owned']),
     ],
-    degrees: [
-      s('Juris Doctor (JD)', 'A three-year program with clinics, externships and a bar preparation course.', { level: 'professional', award: 'JD', format: 'on_campus', duration: '3 years full time', credits: '88', starts: 'Fall', apply_url: 'https://example.edu/apply', info_url: 'https://example.edu/info', visit_url: 'https://example.edu/visit' }, ['College of Law']),
-      s('Master of Laws (LL.M.)', 'One year of advanced study for lawyers.', { level: 'master', award: 'LL.M.', format: 'hybrid', duration: '1 year', credits: '24', apply_url: 'https://example.edu/apply' }, ['College of Law']),
+    'capital-projects': [
+      s('Riverside Park playground renewal', 'New accessible playground and splash pad at Riverside Park.', { status: 'construction', budget: '$1,850,000', funding: 'Parks bond, state grant', start: day(now, -90), end: day(now, 160), percent: '45', location: 'Riverside Park, 200 River Rd', contractor: 'Example Builders LLC', updates: 'Footings poured, equipment ordered.', lat: '41.8801', lng: '-87.6290' }, ['Parks']),
+      s('Main Street repaving', 'Mill and overlay of Main Street from 1st to 9th Avenue.', { status: 'design', budget: '$2,400,000', funding: 'Street levy', start: day(now, 100), end: day(now, 300), percent: '10', location: 'Main St, 1st to 9th Ave' }, ['Streets & sidewalks']),
     ],
-    courses: [
-      s('Constitutional Law', 'Structure of government and individual rights.', { code: 'LAW 5500', credits: '4', terms: 'Fall, Spring', format: 'lecture' }, ['College of Law']),
-      s('Civil Procedure', 'How civil cases move through the courts.', { code: 'LAW 5100', credits: '4', terms: 'Fall', format: 'lecture' }, ['College of Law']),
-      s('Public Interest Clinic', 'Represent clients under faculty supervision.', { code: 'LAW 7800', credits: '6', prerequisites: 'LAW 5100', terms: 'Spring', format: 'clinic' }, ['College of Law']),
+    'get-involved': [
+      s('Downtown plan: share your comments', 'Tell us what you want downtown Riverton to look like in 2040.', { opens: day(now, -20), closes: day(now, 70), how: 'Take the online survey, come to the open house or email planning@example.gov.', survey: 'https://example.com/survey' }),
+      s('Dog park survey', 'Closed: thank you to the 412 residents who answered.', { opens: day(now, -90), closes: day(now, -30), results: 'Most residents asked for a fenced park near the river trail.' }),
     ],
-    centers: [
-      s('Public Interest Law Center', 'Free legal help for residents, run by students and faculty.', { location: 'Room 210', email: 'clinic@example.edu', apply_url: 'https://example.edu/clinic' }, ['College of Law']),
+    'road-closures': [
+      s('Elm Avenue closed for water main work', 'Elm Ave closed between 2nd and 4th St; local traffic only.', { start: at(now, -5, 7), end: at(now, 100, 18), impact: 'full', location: 'Elm Ave, 2nd to 4th St', detour: 'Use Oak Dr and 5th St.' }),
+      s('Bridge inspection on River Road', 'One lane closed overnight.', { start: at(now, -20, 22), end: at(now, -19, 5), impact: 'lane', location: 'River Rd bridge' }),
+    ],
+    volunteer: [
+      s('Riverside cleanup day', 'Help clear litter along the river trail.', { when: 'Saturday, 9 a.m. to noon', date: day(now, 40), location: 'Riverside Park pavilion', needed: '40', ages: '12+ (under 16 with an adult)', skills: 'None' }),
+      s('Library reading buddies', 'Read with children after school.', { when: 'Tuesdays 3:30 to 5 p.m.', location: 'Riverton Library', ages: '16+', skills: 'Background check required' }),
     ],
     sponsors: [
       s('Riverton Community Bank', 'Presenting sponsor of the summer concert series.', { level: 'presenting', website: 'https://example.com/bank', order: '1' }),
       s('Riverbend Coffee', 'Community partner.', { level: 'partner', order: '5' }),
     ],
     stats: [
-      s('residents', '', { value: '18,400', order: '1' }),
+      s('residents', '', { value: '18,400', order: '1', period: '2026 estimate' }),
+      s('potholes filled within 48 hours', '', { value: '91%', order: '4', target: '90%', trend: 'improving', period: 'Last 12 months', goal: 'Safe streets' }),
       s('acres of parks', '', { value: '420', order: '2' }),
       s('miles of river trail', '', { value: '9', order: '3' }),
     ],
@@ -170,6 +176,7 @@ export class DemoSource implements Source {
   private readonly forms: DemoContent['forms'];
   private readonly bookings: DemoContent['bookings'];
   private readonly links: QuickLink[];
+  private readonly zones: DemoContent['zones'];
   /** Tracked requests sent in this process, so the status page has something to show. */
   private readonly sent = new Map<string, RequestStatus>();
 
@@ -182,11 +189,16 @@ export class DemoSource implements Source {
       this.forms = content.forms;
       this.bookings = content.bookings;
       this.links = content.quickLinks;
+      this.zones = content.zones;
       return;
     }
     this.forms = new Map();
     this.bookings = [{ facility: 'facilities-1', start: at(now, 5, 10), end: at(now, 5, 14) }, { facility: 'facilities-1', start: day(now, 12), end: '' }];
     this.links = [];
+    this.zones = [
+      { title: 'Zone A (Tuesday)', fields: { streets: 'Main Street 1-999 even\nElm Avenue\nOak Drive', trash_day: 'Tuesday', recycling: 'Every other Tuesday (A weeks)', district: 'District 1', council_member: 'Council Member Jordan Lee', polling_place: 'Riverton Library, 101 Main St' } },
+      { title: 'Zone B (Thursday)', fields: { streets: 'Main Street 1-999 odd\nRiver Road\nPark Lane', trash_day: 'Thursday', recycling: 'Every other Thursday (B weeks)', district: 'District 2', council_member: 'Council Member Sam Ortiz', polling_place: 'Community Center, 40 Park Ln' } },
+    ];
     for (const [path, list] of Object.entries(seeds(now))) {
       this.items.set(path, list.map((seed, i) => ({
         ...seed,
@@ -305,6 +317,10 @@ export class DemoSource implements Source {
 
   async page(slug: string): Promise<Item | null> {
     return (this.items.get(PAGE_SECTION.path) ?? []).find((p) => p.slug === slug) ?? null;
+  }
+
+  async lookup(address: string): Promise<LookupResult[]> {
+    return lookup(address, this.zones);
   }
 
   async redirect(path: string): Promise<Redirect | null> {

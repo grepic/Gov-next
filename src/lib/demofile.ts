@@ -30,6 +30,8 @@ export interface DemoContent {
   forms: Map<string, FormDef & { track: boolean; creates: string }>;
   bookings: Array<{ facility: string; start: string; end: string }>;
   quickLinks: QuickLink[];
+  /** Address lookup zones (gov_zone): data for /my-address, not pages. */
+  zones: Array<{ title: string; fields: Record<string, string> }>;
   site: { name: string; tagline: string; description: string };
 }
 
@@ -81,6 +83,7 @@ export function demoContent(file: DemoFile, now: Date, timeZone: string): DemoCo
   const items = new Map<string, Item[]>();
   const forms = new Map<string, FormDef & { track: boolean; creates: string }>();
   const bookings: DemoContent['bookings'] = [];
+  const zones: DemoContent['zones'] = [];
   const list = (file.items ?? []).filter((i) => i && typeof i.type === 'string' && typeof i.title === 'string');
   const idOf = new Map<string, string>();
   list.forEach((i) => idOf.set(slugOf(i), slugOf(i)));
@@ -104,6 +107,10 @@ export function demoContent(file: DemoFile, now: Date, timeZone: string): DemoCo
         track: fields.track === '1',
         creates: fields.creates ?? '',
       });
+      continue;
+    }
+    if (raw.type === 'gov_zone') {
+      if ((raw.status ?? 'publish') === 'publish') zones.push({ title: raw.title, fields });
       continue;
     }
     if (raw.type === 'gov_booking') {
@@ -133,6 +140,7 @@ export function demoContent(file: DemoFile, now: Date, timeZone: string): DemoCo
     items,
     forms,
     bookings,
+    zones,
     quickLinks: (file.quick_links ?? []).filter((l) => l && l.label && l.url).map((l) => ({ label: String(l.label), url: String(l.url), icon: String(l.icon ?? 'info') })),
     site: { name: file.site?.name ?? '', tagline: file.site?.tagline ?? '', description: file.site?.description ?? '' },
   };

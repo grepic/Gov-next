@@ -13,7 +13,7 @@ export async function GET(): Promise<Response> {
   const source = createSource(config);
   let out = `# ${one(config.name)}\n\n> ${one(config.tagline)}\n\nOfficial website: ${base}/\n\n## Sections\n\n`;
   for (const s of config.sections) out += `- [${s.label}](${base}/${s.path}): ${one(s.intro)}\n`;
-  for (const path of ['services', 'departments', 'faq', 'degrees', 'facilities', 'news']) {
+  for (const path of ['services', 'departments', 'faq', 'facilities', 'road-closures', 'capital-projects', 'news']) {
     const section = config.sections.find((s) => s.path === path);
     if (!section) continue;
     const items = await source.list(section, { limit: path === 'news' ? 10 : 40, upcoming: false }).catch(() => []);

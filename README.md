@@ -12,7 +12,7 @@ Pages are rendered on the server, so they work without JavaScript.
 |---|---|---|
 | `civic-clear` | City or county site | Search and top services first, plain type, strong contrast |
 | `destination` | Tourism and visitor site | Photo-style hero, warm colours, events and places first |
-| `institutional` | Authority, university unit, nonprofit | Serif headings, lead story, editorial columns |
+| `institutional` | County, public authority, nonprofit | Serif headings, lead story, editorial columns |
 | `business-hub` | Economic development | Dark header, key figures, available sites first |
 
 Open `/designs` to see all four side by side with the same content. Every
@@ -69,15 +69,19 @@ Also on every site:
 - `GOV_TRANSLATE=es,vi,zh-CN` adds a Translate button; Google Translate loads only when pressed.
 - `GOV_GA_ID=G-…` adds GA4 behind a consent banner; nothing loads before Accept, advertising storage stays off.
 
-Added from current city, county and university RFPs:
+Added from current city and county RFPs (universities have their own frontend: University-next):
 
 | Section or page | CMS module | On the page |
 |---|---|---|
 | Home "I want to…" tiles | gov-departments / gov_departments | Icon quick links (`/wp-json/gov/v1/quick-links`, `/api/gov/quick-links`), else the services list |
-| Home figures | gov-stats / gov_stats | "By the numbers" band |
+| Home figures | gov-stats / gov_stats | "By the numbers" band with target and trend (performance dashboard) |
 | `/media` | gov-gallery / gov_gallery | Photos, video, audio and oral histories with transcripts |
 | `/businesses` | gov-business / gov_business | Business or tenant directory with categories |
-| `/degrees`, `/courses`, `/centers` | gov-academics / gov_academics | Degree pages with Apply / Request info / Visit, course catalog, centers and clinics |
+| `/capital-projects` | gov-capital-projects / gov_capital_projects | Capital projects with status, budget, percent complete bar, contractor, map |
+| `/get-involved` | gov-engagement / gov_engagement | Open comment periods, survey button, what we heard |
+| `/road-closures` | gov-closures / gov_closures | Current closures only, with detour and map |
+| `/volunteer` | gov-volunteer / gov_volunteer | Volunteer opportunities with sign-up |
+| `/my-address` | gov-lookup / gov_lookup | Trash day, district, council member and polling place for a street address (`/wp-json/gov/v1/lookup`, `/api/gov/lookup`) |
 | `/sponsors` | gov-donations / gov_donations | Sponsors by level; campaigns get a "Give monthly" link |
 | `/request-status` | gov-forms / gov_forms | Look up a request by its reference number (for example `1001-ABCD`) |
 | `/map` | gov-maps / gov_maps | Everything with a location on one map |
